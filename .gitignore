@@ -18,7 +18,7 @@
 /versioned/
 Gemfile.lock
 archive.json
-draft-tulshibagwale-oauth-transactional-access-tokens.xml
+draft-tulshi-oauth-contextual-access-token-profile.xml
 package-lock.json
 report.xml
 !requirements.txt
