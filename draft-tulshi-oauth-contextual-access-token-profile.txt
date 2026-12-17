@@ -1,0 +1,1464 @@
+
+
+
+
+Web Authorization Protocol                              A. Tulshibagwale
+Internet-Draft                                               CrowdStrike
+Intended status: Standards Track                            P. Kasselman
+Expires: 20 June 2027                                   Defakto Security
+                                                        17 December 2026
+
+
+                    Contextual Access Token Profile
+       draft-tulshi-oauth-contextual-access-token-profile-latest
+
+Abstract
+
+   OAuth 2.0 access tokens are typically scoped to a session rather than
+   to a transaction.  They carry no transaction identifier and no
+   context beyond scope.  This document defines Contextual Access
+   Tokens: a profile of JSON Web Token (JWT) access tokens that carries
+   a transaction identifier and authorization server-granted transaction
+   context, has a very short lifetime, and is audienced to a single
+   resource server.  Transaction context is requested and conveyed using
+   OAuth 2.0 Rich Authorization Requests.  Contextual Access Tokens
+   align with the claims and semantics of OAuth Transaction Tokens, so
+   that transaction context can flow from the authorization server to a
+   resource server and onward into that resource server's trust domain.
+   A primary use case is task-scoped authorization of AI agents, where
+   the authorization server makes a fresh policy decision for each
+   transaction.
+
+About This Document
+
+   This note is to be removed before publishing as an RFC.
+
+   Status information for this document may be found at
+   https://datatracker.ietf.org/doc/draft-tulshi-oauth-contextual-
+   access-token-profile/.
+
+   Discussion of this document takes place on the Web Authorization
+   Protocol Working Group mailing list (mailto:oauth@ietf.org), which is
+   archived at https://mailarchive.ietf.org/arch/browse/oauth/.
+   Subscribe at https://www.ietf.org/mailman/listinfo/oauth/.
+
+Status of This Memo
+
+   This Internet-Draft is submitted in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+   Internet-Drafts are working documents of the Internet Engineering
+   Task Force (IETF).  Note that other groups may also distribute
+   working documents as Internet-Drafts.  The list of current Internet-
+   Drafts is at https://datatracker.ietf.org/drafts/current/.
+
+   Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time.  It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   This Internet-Draft will expire on 20 June 2027.
+
+Copyright Notice
+
+   Copyright (c) 2026 IETF Trust and the persons identified as the
+   document authors.  All rights reserved.
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents (https://trustee.ietf.org/
+   license-info) in effect on the date of publication of this document.
+   Please review these documents carefully, as they describe your rights
+   and restrictions with respect to this document.  Code Components
+   extracted from this document must include Revised BSD License text as
+   described in Section 4.e of the Trust Legal Provisions and are
+   provided without warranty as described in the Revised BSD License.
+
+Table of Contents
+
+   1.  Introduction
+     1.1.  Examples
+       1.1.1.  Token Exchange Request (New Transaction)
+       1.1.2.  Token Response
+       1.1.3.  Decoded CAT
+       1.1.4.  Additional CAT for the Same Transaction (Refresh Token
+               Grant)
+     1.2.  Requirements Language
+     1.3.  Terminology
+   2.  Overview
+   3.  Token Format
+     3.1.  JOSE Header
+     3.2.  Claims
+     3.3.  Transaction Identifier Generation
+     3.4.  Transaction Authorization Details Type
+     3.5.  Transaction Context
+     3.6.  Token Lifetime
+   4.  Token Request
+     4.1.  Supported Grants
+     4.2.  Requesting a CAT
+     4.3.  Request Parameters
+     4.4.  Policy Evaluation
+     4.5.  Transaction Handle
+     4.6.  Token Response
+     4.7.  Errors
+   5.  Resource Server Processing
+   6.  Interoperability with Transaction Tokens
+     6.1.  Sender-Constrained CATs
+   7.  Security Considerations
+     7.1.  Token Confusion
+     7.2.  Replay
+     7.3.  Durable Credentials
+     7.4.  Durable Consent
+     7.5.  Transaction Handle Theft
+     7.6.  Context Integrity
+     7.7.  Generating Transaction Identifiers
+       7.7.1.  Compromise of K_txn
+     7.8.  Clock Skew
+   8.  Privacy Considerations
+     8.1.  Transaction Correlation
+     8.2.  Other Correlating Claims
+     8.3.  AS as Observer
+   9.  Operational Considerations
+   10. IANA Considerations
+     10.1.  Media Type Registration
+     10.2.  OAuth URI Registration
+     10.3.  OAuth Parameters Registration
+     10.4.  OAuth Extensions Error Registration
+     10.5.  OAuth Authorization Server Metadata Registration
+     10.6.  OAuth Dynamic Client Registration Metadata Registration
+     10.7.  Authorization Details Type
+   11. References
+     11.1.  Normative References
+     11.2.  Informative References
+   Appendix A.  Comparison with Related Tokens
+   Appendix B.  Relationship to Identity Chaining and the Chaining
+           Profile
+   Appendix C.  Open Issues
+   Acknowledgments
+   Document History
+   Authors' Addresses
+
+1.  Introduction
+
+   OAuth 2.0 [RFC6749] access tokens represent an authorization grant
+   for a session.  Access token lifetimes are often short, but the
+   authority behind them is durable: a client holding a refresh token or
+   client credential can obtain new access tokens without any per-
+   transaction decision by the authorization server (AS).  Access tokens
+   convey what the client may do (typically via scope), but they do not
+   convey why, in what transaction, or under what context.
+
+   OAuth Transaction Tokens [TXN-TOKENS] (Txn-Tokens) address a related
+   problem inside a trust domain.  A Txn-Token is short-lived, carries a
+   transaction identifier (txn) and transaction context, and is
+   audienced to the trust domain rather than to any single workload.
+   Txn-Tokens are not intended for use across trust domain boundaries,
+   and a resource server outside the trust domain that issued a Txn-
+   Token receives none of that context.
+
+   Transaction context therefore needs to travel over several kinds of
+   hop, each addressed by a different specification:
+
+   +============================+======================================+
+   | Hop                        | Specification                        |
+   +============================+======================================+
+   | Inside an                  | Transaction Tokens [TXN-TOKENS]      |
+   | application, between       |                                      |
+   | its workloads              |                                      |
+   +----------------------------+--------------------------------------+
+   | Across enterprises         | Transaction Token Chaining Profile   |
+   |                            | [CHAINING-PROFILE] with Identity and |
+   |                            | Authorization Chaining [ID-CHAINING] |
+   +----------------------------+--------------------------------------+
+   | From an AS or              | Contextual Access Tokens (this       |
+   | identity provider to       | document)                            |
+   | an application             |                                      |
+   | (resource server)          |                                      |
+   +----------------------------+--------------------------------------+
+
+                  Table 1: Transaction Context Across Hops
+
+   This document defines Contextual Access Tokens (CATs).  A CAT is an
+   OAuth access token, based on the JWT access token profile [RFC9068],
+   that also carries the transaction identifier and context semantics of
+   a Txn-Token.  Unlike a Txn-Token, a CAT is audienced to a single
+   resource server.  Unlike the Chaining Profile, which starts from a
+   Txn-Token that already exists inside a trust domain, a CAT starts at
+   the AS, for a client outside the application.  The two compose: an AS
+   participating in a chained flow can itself issue a CAT to the
+   resource server it serves (Appendix B).
+
+   Clients request transaction context, and the AS conveys the context
+   it grants, using OAuth 2.0 Rich Authorization Requests (RAR)
+   [RFC9396].  This document defines an authorization_details type that
+   carries the transaction context (Section 3.4).  An AS that already
+   supports RAR reuses its existing request handling and policy to issue
+   CATs.
+
+   CATs provide the following benefits:
+
+   1.  Resource servers receive AS-granted transaction context, not only
+       scope.
+
+   2.  A client, such as an AI agent authorized for a specific task, can
+       be issued a token bounded to that task, with no more durable
+       permission than the task requires.  The AS evaluates policy for
+       every transaction and can deny any individual transaction,
+       placing the AS in control of each authorization decision.
+
+   3.  The transaction identifier and context can be carried from the
+       resource server into its own trust domain via Txn-Tokens
+       (Section 6).
+
+   In the model defined here, consent and client authority are durable,
+   while tokens are per-transaction.
+
+1.1.  Examples
+
+   The following examples illustrate the flow.  An AI agent holding a
+   token for a user obtains a CAT for one resource server, then a second
+   CAT for another resource server in the same transaction.  The
+   elements shown are defined in the sections that follow.  Line breaks
+   within values are for display purposes only.
+
+1.1.1.  Token Exchange Request (New Transaction)
+
+   POST /token HTTP/1.1
+   Host: as.example.com
+   Content-Type: application/x-www-form-urlencoded
+   DPoP: eyJ0eXAiOiJkcG9wK2p3dCIs...
+
+   grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3A
+     token-exchange
+   &requested_token_type=urn%3Aietf%3Aparams%3Aoauth%3A
+     token-type%3Acontextual_access_token
+   &subject_token=eyJhbGciOiJFUzI1NiIs...
+   &subject_token_type=urn%3Aietf%3Aparams%3Aoauth%3A
+     token-type%3Aaccess_token
+   &actor_token=eyJhbGciOiJFUzI1NiIs...
+   &actor_token_type=urn%3Aietf%3Aparams%3Aoauth%3A
+     token-type%3Ajwt
+   &resource=https%3A%2F%2Fapi.example.net
+   &authorization_details=%5B%7B%22type%22%3A%22transaction%22%2C
+     %22task%22%3A%22summarize_invoices%22%2C
+     %22period%22%3A%222026-Q3%22%2C
+     %22actions%22%3A%5B%22read%22%5D%7D%5D
+
+   The authorization_details parameter, decoded:
+
+   [
+     {
+       "type": "transaction",
+       "task": "summarize_invoices",
+       "period": "2026-Q3",
+       "actions": ["read"]
+     }
+   ]
+
+1.1.2.  Token Response
+
+   {
+     "access_token": "eyJ0eXAiOiJjYXQrand0IiwiYWxnIjo...",
+     "issued_token_type":
+       "urn:ietf:params:oauth:token-type:contextual_access_token",
+     "token_type": "DPoP",
+     "expires_in": 60,
+     "txn_handle": "th_9Qm2xVb7LkP0sR4tYw8eZa"
+   }
+
+1.1.3.  Decoded CAT
+
+   Header:
+
+   {
+     "typ": "cat+jwt",
+     "alg": "ES256",
+     "kid": "as-2026-09"
+   }
+
+   Payload:
+
+   {
+     "iss": "https://as.example.com",
+     "aud": "https://api.example.net",
+     "sub": "pw-5c1e9f0a2b",
+     "client_id": "agent-7f3a",
+     "iat": 1790560000,
+     "exp": 1790560060,
+     "jti": "0f8b6a4e-2d1c-4b7e-9a3f-6c5d4e3b2a10",
+     "txn": "k3JdQ9vX2mPz7LwR5tYb8A",
+     "authorization_details": [
+       {
+         "type": "transaction",
+         "task": "summarize_invoices",
+         "period": "2026-Q3",
+         "actions": ["read"],
+         "requester": {
+           "authn": "private_key_jwt",
+           "req_ip": "198.51.100.7"
+         }
+       }
+     ],
+     "act": {
+       "sub": "agent-7f3a"
+     },
+     "cnf": {
+       "jkt": "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I"
+     }
+   }
+
+   The AS granted the task, period, and actions fields as requested and
+   enriched the object with a requester field describing how the client
+   authenticated and from where.
+
+1.1.4.  Additional CAT for the Same Transaction (Refresh Token Grant)
+
+   POST /token HTTP/1.1
+   Host: as.example.com
+   Content-Type: application/x-www-form-urlencoded
+   DPoP: eyJ0eXAiOiJkcG9wK2p3dCIs...
+
+   grant_type=refresh_token
+   &refresh_token=rt_Hq4mN8vK2pXz
+   &requested_token_type=urn%3Aietf%3Aparams%3Aoauth%3A
+     token-type%3Acontextual_access_token
+   &resource=https%3A%2F%2Fbilling.example.org
+   &txn_handle=th_9Qm2xVb7LkP0sR4tYw8eZa
+
+   The request omits authorization_details, so the AS carries forward
+   the transaction context it established for the transaction.  The
+   resulting CAT has aud set to https://billing.example.org, a txn value
+   that cannot be correlated with k3JdQ9vX2mPz7LwR5tYb8A, and a
+   transaction authorization details object that the AS has evaluated
+   for, and may have tailored to, the new audience.
+
+1.2.  Requirements Language
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this document are to be interpreted as described in
+   BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all
+   capitals, as shown here.
+
+1.3.  Terminology
+
+   This document uses the terms "access token", "authorization server",
+   "client", "refresh token", and "resource server" defined in
+   [RFC6749], the terms "authorization details" and "authorization
+   details type" defined in [RFC9396], and the terms "Transaction
+   Token", "Txn-Token", "Transaction Token Service", "trust domain", and
+   "workload" defined in [TXN-TOKENS].
+
+   Contextual Access Token (CAT):  An access token conforming to this
+      specification.
+
+   Transaction:  A unit of work, such as an AI agent task, for which the
+      AS makes an authorization decision and which may span requests to
+      one or more resource servers.
+
+   Internal Transaction Identifier (ITID):  A value generated by the AS
+      that uniquely identifies a transaction.  The ITID is known only to
+      the AS and is never disclosed to clients or resource servers.
+
+   Transaction Handle:  An opaque value issued by the AS to a client,
+      which the client uses to request additional CATs for the same
+      transaction.
+
+   Transaction Context:  The content of the transaction authorization
+      details object (Section 3.4) that the AS grants in a CAT, after
+      evaluating the request against policy.
+
+2.  Overview
+
+   +--------+  (1) Token Request             +---------------+
+   |        |  (resource=RS1, grant,         |               |
+   |        |   authorization_details)       |               |
+   |        |------------------------------->|               |
+   |        |  (2) CAT (aud=RS1, txn=T1)     | Authorization |
+   |        |      + txn_handle              |    Server     |
+   |        |<-------------------------------|  (policy on   |
+   | Client |  (3) Token Request             | every request)|
+   |        |  (resource=RS2, txn_handle)    |               |
+   |        |------------------------------->|               |
+   |        |  (4) CAT (aud=RS2, txn=T2)     |               |
+   |        |<-------------------------------|               |
+   |        |                                +---------------+
+   |        |  (5) CAT (aud=RS1)    +-----+   (7) Txn-Token
+   |        |---------------------->| RS1 |---> (txn=T1) ---> internal
+   |        |  (6) CAT (aud=RS2)    +-----+                  workloads
+   |        |---------------------->| RS2 |
+   +--------+                       +-----+
+
+                   Figure 1: Contextual Access Token Flow
+
+   1.  The client requests a CAT for resource server RS1 using a
+       supported grant (Section 4.1).  The request describes the
+       transaction in an authorization_details parameter (Section 3.4).
+
+   2.  The AS evaluates the request against policy and issues a CAT
+       audienced to RS1.  The CAT carries the granted, and possibly
+       enriched, transaction context in its authorization_details claim,
+       and a txn value derived for RS1.  The AS also returns a
+       transaction handle.
+
+   3.  For the same transaction, the client requests a CAT for RS2 and
+       presents the transaction handle.
+
+   4.  The AS evaluates policy again and issues a CAT audienced to RS2,
+       with a different txn value that cannot be correlated with the
+       value for RS1.
+
+   5.  and 6.  The client presents each CAT to its resource server.
+
+   6.  A resource server MAY exchange the CAT for a Txn-Token within its
+       own trust domain (Section 6).
+
+3.  Token Format
+
+   A CAT is a JWT [RFC7519] that conforms to [RFC9068], except as
+   modified by this section.
+
+3.1.  JOSE Header
+
+   CATs MUST include the typ header parameter with the value cat+jwt.
+   This deviates from Section 2.1 of [RFC9068], which requires at+jwt.
+   The distinct type is intentional: it causes resource servers that do
+   not implement this specification to reject CATs, rather than accept
+   them as ordinary access tokens and ignore their transaction context.
+   It also prevents confusion between CATs, ordinary JWT access tokens,
+   and Txn-Tokens (Section 7.1).  Whether this benefit outweighs the
+   ability to reuse existing RAR deployments unchanged is an open
+   question (Appendix C).
+
+3.2.  Claims
+
+   The following claims are used in CATs.  Claims not listed here MAY be
+   included as permitted by [RFC9068], subject to Section 8.
+
+    +=======================+=============+===========================+
+    | Claim                 | Requirement | Description               |
+    +=======================+=============+===========================+
+    | iss                   | REQUIRED    | As defined in [RFC9068].  |
+    +-----------------------+-------------+---------------------------+
+    | aud                   | REQUIRED    | Identifier of exactly one |
+    |                       |             | resource server.  MUST be |
+    |                       |             | a single string value.    |
+    +-----------------------+-------------+---------------------------+
+    | sub                   | REQUIRED    | As defined in [RFC9068].  |
+    |                       |             | See Section 8 regarding   |
+    |                       |             | pairwise identifiers.     |
+    +-----------------------+-------------+---------------------------+
+    | client_id             | REQUIRED    | As defined in [RFC9068].  |
+    +-----------------------+-------------+---------------------------+
+    | iat                   | REQUIRED    | As defined in [RFC9068].  |
+    +-----------------------+-------------+---------------------------+
+    | exp                   | REQUIRED    | See Section 3.6.          |
+    +-----------------------+-------------+---------------------------+
+    | jti                   | REQUIRED    | Unique per token.  MUST   |
+    |                       |             | NOT be derived from the   |
+    |                       |             | ITID.                     |
+    +-----------------------+-------------+---------------------------+
+    | txn                   | REQUIRED    | Transaction identifier,   |
+    |                       |             | as defined in Section 2.2 |
+    |                       |             | of [RFC8417] and          |
+    |                       |             | generated per             |
+    |                       |             | Section 3.3.              |
+    +-----------------------+-------------+---------------------------+
+    | authorization_details | REQUIRED    | Granted authorization     |
+    |                       |             | details, as defined in    |
+    |                       |             | Section 9 of [RFC9396].   |
+    |                       |             | MUST contain exactly one  |
+    |                       |             | transaction authorization |
+    |                       |             | details object            |
+    |                       |             | (Section 3.4) and MAY     |
+    |                       |             | contain objects of other  |
+    |                       |             | types.  See Section 3.5.  |
+    +-----------------------+-------------+---------------------------+
+    | scope                 | OPTIONAL    | Scope granted for this    |
+    |                       |             | transaction.              |
+    +-----------------------+-------------+---------------------------+
+    | act                   | CONDITIONAL | REQUIRED when the CAT is  |
+    |                       |             | issued via token exchange |
+    |                       |             | with an actor token, as   |
+    |                       |             | defined in [RFC8693].     |
+    +-----------------------+-------------+---------------------------+
+    | cnf                   | CONDITIONAL | REQUIRED when the CAT is  |
+    |                       |             | sender-constrained.       |
+    +-----------------------+-------------+---------------------------+
+
+                            Table 2: CAT Claims
+
+   CATs do not use the tctx and rctx claims defined in [TXN-TOKENS].
+   The transaction context that those claims carry in a Txn-Token is
+   carried in a CAT by the transaction authorization details object.
+   Section 6 describes how a Transaction Token Service maps one to the
+   other.
+
+3.3.  Transaction Identifier Generation
+
+   When the AS begins a new transaction, it MUST generate an ITID with
+   at least 128 bits of entropy.
+
+   The txn value in each CAT MUST satisfy the following requirements:
+
+   *  It MUST be the same for all CATs issued for the same transaction
+      and the same audience.
+
+   *  It MUST be different for different audiences in the same
+      transaction.
+
+   *  It MUST NOT allow any party other than the AS to determine whether
+      two txn values with different audiences belong to the same
+      transaction.
+
+   *  It MUST NOT disclose the ITID.
+
+   Any method satisfying the requirements above is acceptable, such as a
+   random value per audience with a mapping table stored at the AS.  For
+   one possible construction using keyed derivation, see Section 7.7.
+
+3.4.  Transaction Authorization Details Type
+
+   This document defines an authorization details type, as specified in
+   Section 2 of [RFC9396], that describes a transaction.  The type field
+   of a transaction authorization details object has the value
+   transaction.
+
+      Note: the type identifier and the set of fields defined below are
+      provisional.  See Appendix C.
+
+   In addition to type, a transaction authorization details object MAY
+   contain the following fields:
+
+   *  the common data fields locations, actions, datatypes, identifier,
+      and privileges, with the semantics defined in Section 2.2 of
+      [RFC9396].  If locations is present in a CAT, every value MUST
+      identify the resource server named by aud;
+
+   *  requester: a JSON object containing context about the requesting
+      client and the circumstances of the request, as observed by the
+      AS, for example the client authentication method used.  Clients
+      MUST NOT include this field in a request; the AS adds it by
+      enrichment (Section 3.5).  The AS SHOULD use the member names
+      defined for the rctx claim in [TXN-TOKENS] where they apply; and
+
+   *  any other field defined by the deployment or by a profile of this
+      document, such as a task name, a purpose, a time period, or
+      evidence that a human approved the transaction.
+
+   The fields of a transaction authorization details object other than
+   type are determined by the AS.  The resource server MUST NOT treat
+   the presence of a field as evidence of anything other than that the
+   AS granted it.
+
+   An AS that supports CATs MUST list transaction in the
+   authorization_details_types_supported metadata parameter (Section 10
+   of [RFC9396]).
+
+3.5.  Transaction Context
+
+   Clients describe the transaction they intend to perform by including
+   a transaction authorization details object in the
+   authorization_details request parameter (Section 4.3).  The AS
+   evaluates the requested object against policy, as it would any
+   authorization details request, and conveys the result in the
+   authorization_details claim of the CAT.
+
+   The AS MAY grant less than was requested, as described in Section 7
+   of [RFC9396].  The AS MAY also enrich the granted object with
+   information the client did not supply, as described in Section 7.1 of
+   [RFC9396].  Enrichment is how the AS asserts context that only it can
+   know or has verified, such as:
+
+   *  the authenticated subject's properties, such as authentication
+      time, method, and assurance level;
+
+   *  the client's registration metadata and authentication method, and
+      any client or workload attestation, conveyed in the requester
+      field;
+
+   *  claims in a subject token or actor token, in token exchange flows;
+
+   *  properties of the request environment that the AS observes, such
+      as the source network address; and
+
+   *  the results of policy evaluation, such as limits that policy
+      placed on the transaction.
+
+   The AS MUST NOT include a client-supplied field in the granted object
+   without first evaluating it against policy.  Fields the AS does not
+   understand or cannot evaluate MUST be omitted or the request
+   rejected.
+
+   A transaction authorization details object in a CAT therefore
+   represents, in a single structure, both what the client was granted
+   and what the AS asserts about the transaction.  The resource server
+   relies on it being granted by the AS (Section 7.6).
+
+   The AS SHOULD include in the granted object only the context that the
+   audience resource server needs (Section 8).  Where a transaction
+   spans several resource servers, the AS MAY grant a different
+   transaction authorization details object to each.
+
+3.6.  Token Lifetime
+
+   CATs are intended to be valid for about as long as a single
+   transaction.
+
+   *  The difference between exp and iat SHOULD NOT exceed 300 seconds.
+
+   *  The AS SHOULD choose the shortest lifetime compatible with the
+      expected duration of the transaction.
+
+   *  The AS MUST NOT issue a CAT whose exp is later than the expiry of
+      the associated transaction handle, if one exists.
+
+4.  Token Request
+
+4.1.  Supported Grants
+
+   CATs MUST be issued only at the token endpoint, using one of the
+   following grants:
+
+   *  Token Exchange [RFC8693];
+
+   *  the refresh token grant (Section 6 of [RFC6749]); or
+
+   *  the client credentials grant (Section 4.4 of [RFC6749]).
+
+   The AS MUST NOT issue CATs directly from the authorization code
+   grant.  Requiring user interaction such as consent or credential
+   entry for every transaction is unrealistic and would disrupt the user
+   experience.  Instead, the authorization code grant MAY be used once
+   to obtain user consent and a refresh token, which the client then
+   uses to request CATs without further user involvement.  The consent
+   obtained in that step bounds the transactions the client can later
+   request (Section 7.4).
+
+   The token exchange grant is used when the client holds a source
+   token, for example a token representing the user as the subject and
+   the client (such as an AI agent) as the actor.
+
+4.2.  Requesting a CAT
+
+   To request a CAT, the client includes the requested_token_type
+   parameter with the value urn:ietf:params:oauth:token-
+   type:contextual_access_token.
+
+   *  With the token exchange grant, this parameter is used as defined
+      in [RFC8693].
+
+   *  This document also permits this parameter with the refresh token
+      and client credentials grants, where it has the same meaning.
+
+   If the client's registration metadata includes
+   contextual_access_tokens_required with the value true (Section 10.6),
+   the AS MUST issue only CATs to that client, whether or not
+   requested_token_type is present.
+
+4.3.  Request Parameters
+
+   The following parameters apply to CAT requests:
+
+   resource:  REQUIRED.  Exactly one resource indicator, as defined in
+      [RFC8707], identifying the resource server the CAT is for.  If the
+      request contains zero or more than one resource value, the AS MUST
+      reject it with the invalid_target error.  In token exchange
+      requests, the client SHOULD NOT use the audience parameter.  If it
+      does use it, the resulting audience MUST resolve to a single
+      resource server.
+
+   authorization_details:  As defined in Section 6 of [RFC9396].
+      REQUIRED when the request begins a new transaction, in which case
+      it MUST contain exactly one transaction authorization details
+      object (Section 3.4) and MAY contain objects of other types.
+      OPTIONAL when the request includes a txn_handle; if absent, the AS
+      uses the transaction context established when the transaction
+      began, adjusted for the new audience (Section 3.5).  If present,
+      the transaction object MUST be consistent with the existing
+      transaction, as determined by the AS.
+
+   txn_handle:  OPTIONAL.  A transaction handle previously issued to
+      this client (Section 4.5).  If present, the request is for an
+      additional CAT in the existing transaction.  If absent, the AS
+      begins a new transaction.
+
+   scope:  OPTIONAL.  As defined in [RFC6749].
+
+   Extension parameters:  The AS MAY accept additional parameters as
+      inputs to policy.  The AS MUST NOT copy their values into the
+      granted transaction object without evaluation (Section 3.5).
+
+   Malformed or unsupported authorization details are rejected as
+   specified in [RFC9396], with the invalid_authorization_details error.
+   A request that is well formed but denied by policy is rejected with
+   transaction_denied (Section 4.7).
+
+4.4.  Policy Evaluation
+
+   The AS MUST evaluate policy for every CAT request.  The AS MAY deny a
+   request even when the presented grant, credential, refresh token, or
+   transaction handle is valid.
+
+   When the request includes a transaction handle, the AS MAY enforce
+   transaction-level policy, for example:
+
+   *  limiting the set of resource servers the transaction may access;
+
+   *  limiting the number of CATs issued for the transaction;
+
+   *  limiting the transaction's total duration; or
+
+   *  rejecting a transaction object that is inconsistent with the
+      transaction as it began.
+
+   If the AS denies a request on policy grounds, it MUST return the
+   transaction_denied error (Section 4.7).
+
+4.5.  Transaction Handle
+
+   When the AS begins a new transaction, it MUST include a transaction
+   handle in the token response (Section 4.6).  The transaction handle:
+
+   *  MUST be opaque to the client and MUST contain at least 128 bits of
+      entropy;
+
+   *  MUST be bound to the client to which it was issued.  The AS MUST
+      reject a handle presented by a different client;
+
+   *  MUST be bound to the transaction's subject.  In token exchange
+      requests, the AS MUST reject a handle if the subject of the
+      presented subject token differs from the transaction's subject;
+
+   *  SHOULD be bound to the same key as the CATs, when CATs are sender-
+      constrained;
+
+   *  MUST have an expiry set by the AS; and
+
+   *  MUST NOT be included in any CAT or otherwise disclosed to resource
+      servers.
+
+   If the handle is unknown, expired, or fails any of the binding checks
+   above, the AS MUST return the invalid_txn_handle error.
+
+4.6.  Token Response
+
+   A successful response follows Section 5.1 of [RFC6749] and, for token
+   exchange, Section 2.2 of [RFC8693], with these additions:
+
+   *  The issued_token_type parameter, if present, MUST be
+      urn:ietf:params:oauth:token-type:contextual_access_token.
+
+   *  The txn_handle parameter MUST be present when a new transaction
+      was started.  It MAY be present in responses for an existing
+      transaction.
+
+   *  The AS SHOULD include the authorization_details response
+      parameter, as described in Section 7 of [RFC9396], whenever the
+      granted transaction object differs from the one requested.
+
+   *  In token exchange responses, the AS MUST NOT include a refresh
+      token.
+
+   *  In refresh token grant responses, the AS MAY rotate the refresh
+      token as described in [RFC9700].
+
+4.7.  Errors
+
+   In addition to the errors defined in [RFC6749], [RFC8693], [RFC8707],
+   and [RFC9396], this document defines the following token endpoint
+   errors:
+
+   invalid_txn_handle:  The transaction handle is unknown, expired, or
+      not bound to this client or subject.
+
+   transaction_denied:  The AS denied the transaction based on policy.
+
+5.  Resource Server Processing
+
+   A resource server that accepts CATs MUST validate them as specified
+   in Section 4 of [RFC9068], with the following modifications:
+
+   1.  The resource server MUST verify that the typ header is cat+jwt.
+
+   2.  The resource server MUST verify that aud is a single value that
+       identifies itself.
+
+   3.  The resource server MUST verify that txn is present.
+
+   4.  The resource server MUST verify that authorization_details is
+       present and contains exactly one transaction authorization
+       details object (Section 3.4).
+
+   5.  If the CAT contains a cnf claim, the resource server MUST verify
+       proof of possession, for example as specified in [RFC9449] or
+       [RFC8705].
+
+   6.  The resource server MUST NOT accept a Txn-Token (typ value
+       txntoken+jwt) as a CAT.
+
+   A resource server SHOULD use the transaction authorization details
+   object in its own authorization decisions, as it would any granted
+   authorization details (Section 9 of [RFC9396]), and SHOULD record txn
+   in audit logs.
+
+   A resource server that requires CATs for a resource MUST reject
+   ordinary access tokens (typ value at+jwt) for that resource.
+
+6.  Interoperability with Transaction Tokens
+
+   A resource server may call workloads within its own trust domain.  In
+   that case, it SHOULD obtain a Txn-Token from its Transaction Token
+   Service (TTS), rather than forwarding the CAT, as follows:
+
+   *  The resource server presents the CAT as the subject_token, with a
+      subject_token_type of urn:ietf:params:oauth:token-
+      type:contextual_access_token.
+
+   *  The TTS MUST validate the CAT as specified in Section 5, including
+      verifying that aud identifies the resource server presenting it.
+
+   *  The TTS SHOULD set the Txn-Token's txn to the txn value from the
+      CAT.  This preserves correlation within the resource server's
+      trust domain without enabling correlation with other resource
+      servers.
+
+   *  The TTS SHOULD derive the Txn-Token's tctx claim from the
+      transaction authorization details object in the CAT, and MAY
+      derive members of the Txn-Token's rctx claim from that object's
+      requester field, in each case subject to the TTS's own policy.
+      The TTS MAY also use the request_context and request_details
+      parameters of the Txn-Token request (Section 11.1 of [TXN-TOKENS])
+      as it normally would.
+
+   Workloads MUST NOT accept a CAT in place of a Txn-Token.
+
+6.1.  Sender-Constrained CATs
+
+   When the CAT is sender-constrained (Section 7.2), the resource server
+   verified the client's proof of possession before accepting it.  That
+   verification does not travel with the token.  The resource server
+   authenticates itself to the TTS (Section 11.5 of [TXN-TOKENS]), but
+   that authentication proves only who is presenting the CAT, not that
+   the client proved possession of the key in cnf.
+
+   To let the TTS verify the client's presentation itself, the resource
+   server includes evidence of the original presentation in the Txn-
+   Token request.  For a DPoP-bound CAT, the evidence is the DPoP proof
+   JWT the client sent.  The TTS then:
+
+   *  verifies the proof's signature using the public key bound in the
+      CAT's cnf claim;
+
+   *  verifies that the proof's ath claim matches the presented CAT; and
+
+   *  verifies that the proof's htu and htm claims name an endpoint of
+      the resource server identified by the CAT's aud claim.
+
+   The TTS MUST NOT rely on the resource server's own report of having
+   verified the proof.  For mutual-TLS-bound CATs ([RFC8705]), the TLS
+   handshake cannot be re-verified by a third party; the resource
+   server's assertion that the client certificate matched the cnf claim
+   MAY be recorded in the TTS's audit record, but it is a reported
+   assertion, not verified evidence.
+
+   This document does not yet define the Txn-Token request parameter
+   that carries the presentation evidence (Appendix C).
+
+7.  Security Considerations
+
+   The security considerations of [RFC6749], [RFC8693], [RFC9068],
+   [RFC9396], [RFC9700], and [TXN-TOKENS] apply.
+
+7.1.  Token Confusion
+
+   CATs share claims with both JWT access tokens and Txn-Tokens, which
+   creates a risk of token confusion.  The distinct typ value and a
+   single-valued aud claim mitigate this risk:
+
+   *  resource servers reject Txn-Tokens, whose aud identifies a trust
+      domain and whose typ is txntoken+jwt;
+
+   *  workloads reject CATs, whose typ is cat+jwt; and
+
+   *  resource servers that do not implement this specification reject
+      CATs because of their typ value.
+
+   Implementations MUST validate both typ and aud.
+
+7.2.  Replay
+
+   A bearer CAT can be replayed within its lifetime.  This document
+   accepts that risk in exchange for keeping resource servers stateless,
+   and bounds it with a short lifetime (Section 3.6).
+
+   CATs SHOULD be sender-constrained using DPoP [RFC9449] or mutual TLS
+   [RFC8705].  Sender-constraining is especially important for AI
+   agents, where tokens may be exfiltrated through prompt injection or
+   tool misuse.  Resource servers that need single-use semantics can
+   track jti values, but this document does not require it.
+
+7.3.  Durable Credentials
+
+   The refresh tokens and client credentials used to obtain CATs remain
+   durable.  The security benefit of CATs depends on the AS evaluating
+   policy for every request and being able to deny individual
+   transactions.  An attacker who obtains such a credential can request
+   CATs, but remains subject to per-transaction policy.  Refresh tokens
+   used to obtain CATs SHOULD be sender-constrained or rotated as
+   described in [RFC9700].
+
+7.4.  Durable Consent
+
+   When a user consents once (Section 4.1) and a client then performs
+   long-running or recurring activity on the user's behalf, the consent
+   can outlive the user's awareness of what the client is doing.  CATs
+   do not remove this risk; they make each transaction visible to the AS
+   and subject to its policy.  An AS SHOULD use that visibility: for
+   example, by bounding the transactions a given consent authorizes in
+   scope, resource servers, rate, or elapsed time; by requiring the
+   transaction object to name a purpose that policy can compare with the
+   consent; and by giving users a view of the transactions performed
+   under their consent and a way to withdraw it.
+
+7.5.  Transaction Handle Theft
+
+   A stolen transaction handle alone does not allow an attacker to
+   obtain CATs, because the handle is bound to the client, and to the
+   subject and sender-constraining key where applicable (Section 4.5).
+
+7.6.  Context Integrity
+
+   Resource servers rely on the transaction authorization details object
+   having been granted by the AS.  A client can propose transaction
+   context, but the AS decides what is granted and never includes
+   unevaluated client input (Section 3.5).  A client therefore cannot
+   inject context into a CAT.  An AS that fails to follow this rule
+   would turn CATs into signed but unverified assertions.  Enriched
+   fields such as requester are especially sensitive, because resource
+   servers may treat them as facts observed by the AS.
+
+7.7.  Generating Transaction Identifiers
+
+   One way to generate txn values satisfying the requirements in
+   Section 3.3 is keyed derivation:
+
+   txn = BASE64URL(HMAC-SHA-256(K_txn, ITID || UTF8(aud)))
+
+   where:
+
+   *  K_txn is a secret key of at least 256 bits, known only to the AS
+      and used only for this purpose;
+
+   *  ITID is the internal transaction identifier, which MUST be of
+      fixed length for a given K_txn;
+
+   *  aud is the value of the CAT's aud claim;
+
+   *  || denotes concatenation;
+
+   *  HMAC is as defined in [RFC2104]; and
+
+   *  BASE64URL is base64url encoding without padding.
+
+   The output MAY be truncated to no fewer than 128 bits.
+
+   Keyed derivation lets the AS recompute the txn value for any
+   transaction and audience without storing a mapping.  The AS can
+   therefore correlate a transaction across resource servers for audit,
+   while no other party can.  An AS that rotates K_txn needs to retain
+   retired keys, or record which key each transaction used, for as long
+   as it requires this audit capability.
+
+7.7.1.  Compromise of K_txn
+
+   Disclosure of K_txn allows the holder, together with knowledge of
+   ITIDs, to correlate txn values across resource servers.  It does not
+   allow forging CATs.  Because ITIDs are never disclosed outside the
+   AS, correlating txn values additionally requires access to AS
+   internal state.  The AS SHOULD protect K_txn with the same rigor as
+   its token signing keys.
+
+7.8.  Clock Skew
+
+   Short lifetimes increase sensitivity to clock skew.  Resource servers
+   SHOULD allow no more than a small leeway, such as 30 seconds, when
+   validating exp and iat.
+
+8.  Privacy Considerations
+
+8.1.  Transaction Correlation
+
+   Per-audience txn values (Section 3.3) prevent resource servers from
+   using txn to correlate a transaction across resource servers.  Only
+   the AS can link a transaction across resource servers.  Cross-
+   resource-server forensic analysis therefore requires the AS's
+   cooperation.  This is an intentional trade-off.
+
+8.2.  Other Correlating Claims
+
+   Other claims can still enable correlation, even when txn values
+   differ:
+
+   *  sub: The AS SHOULD use pairwise subject identifiers per resource
+      server, similar to the pairwise identifiers defined in [OIDC].
+
+   *  client_id: This claim is the same across resource servers.
+      Correlation of the client's activity is therefore inherent.
+
+   *  jti: This claim MUST NOT be derived from the ITID or from txn.
+
+   *  authorization_details: The AS SHOULD include only the context the
+      audience resource server needs, and SHOULD avoid stable
+      identifiers that would enable correlation.  A task name or
+      identifier that is the same in every CAT of a transaction is
+      itself a correlator; the AS SHOULD vary or omit such values when
+      granting objects to different resource servers.
+
+   *  Timing: Tokens for the same transaction are issued close together
+      in time.  Resource servers that collude may be able to correlate
+      transactions by timing.  This residual risk is not addressed by
+      this document.
+
+8.3.  AS as Observer
+
+   The AS observes every transaction.  AS operators SHOULD apply
+   retention limits and access controls to transaction records.
+
+9.  Operational Considerations
+
+   Issuing a token for every transaction places the AS on the critical
+   path of each transaction:
+
+   *  Token issuance latency adds directly to transaction latency.
+
+   *  AS availability becomes critical to the resource servers that
+      require CATs.
+
+   *  Issuance volume scales with the number of transactions rather than
+      the number of sessions.
+
+   Deployments should plan for:
+
+   *  low-latency policy evaluation
+
+   *  low-latency signing
+
+   *  regional or distributed AS deployment
+
+   *  capacity planning based on transaction rates, and
+
+   *  If applicable, management of K_txn, including rotation and
+      retention of retired keys.
+
+10.  IANA Considerations
+
+10.1.  Media Type Registration
+
+   IANA is requested to register the following media type [RFC6838] in
+   the "Media Types" registry:
+
+   *  Type name: application
+
+   *  Subtype name: cat+jwt
+
+   *  Required parameters: N/A
+
+   *  Optional parameters: N/A
+
+   *  Encoding considerations: binary.  A CAT is a JWT; JWT values are
+      encoded as a series of base64url-encoded values (some of which may
+      be the empty string) separated by period ('.') characters.
+
+   *  Security considerations: See the Security Considerations section
+      of RFC XXXX.
+
+   *  Interoperability considerations: N/A
+
+   *  Published specification: RFC XXXX
+
+   *  Applications that use this media type: Applications that issue or
+      consume Contextual Access Tokens.
+
+   *  Fragment identifier considerations: N/A
+
+   *  Additional information: N/A
+
+   *  Person & email address to contact for further information: IETF
+      OAuth WG, oauth@ietf.org
+
+   *  Intended usage: COMMON
+
+   *  Restrictions on usage: none
+
+   *  Author: IETF OAuth WG
+
+   *  Change controller: IETF
+
+10.2.  OAuth URI Registration
+
+   IANA is requested to register the following value in the "OAuth URI"
+   registry established by [RFC6749]:
+
+   *  URN: urn:ietf:params:oauth:token-type:contextual_access_token
+
+   *  Common Name: Contextual Access Token
+
+   *  Change Controller: IETF
+
+   *  Specification Document: RFC XXXX
+
+10.3.  OAuth Parameters Registration
+
+   IANA is requested to register the following parameter in the "OAuth
+   Parameters" registry established by [RFC6749]:
+
+   *  Parameter name: txn_handle
+
+   *  Parameter usage location: token request, token response
+
+   *  Change controller: IETF
+
+   *  Specification document(s): RFC XXXX
+
+10.4.  OAuth Extensions Error Registration
+
+   IANA is requested to register the following values in the "OAuth
+   Extensions Error Registry" established by [RFC6749]:
+
+   *  Name: invalid_txn_handle
+
+   *  Usage Location: token error response
+
+   *  Protocol Extension: Contextual Access Tokens
+
+   *  Change controller: IETF
+
+   *  Specification document(s): RFC XXXX
+
+   *  Name: transaction_denied
+
+   *  Usage Location: token error response
+
+   *  Protocol Extension: Contextual Access Tokens
+
+   *  Change controller: IETF
+
+   *  Specification document(s): RFC XXXX
+
+10.5.  OAuth Authorization Server Metadata Registration
+
+   IANA is requested to register the following value in the "OAuth
+   Authorization Server Metadata" registry established by [RFC8414]:
+
+   *  Metadata Name: contextual_access_tokens_supported
+
+   *  Metadata Description: Boolean value indicating whether the AS
+      supports issuing Contextual Access Tokens.
+
+   *  Change Controller: IETF
+
+   *  Specification Document(s): RFC XXXX
+
+10.6.  OAuth Dynamic Client Registration Metadata Registration
+
+   IANA is requested to register the following value in the "OAuth
+   Dynamic Client Registration Metadata" registry established by
+   [RFC7591]:
+
+   *  Client Metadata Name: contextual_access_tokens_required
+
+   *  Client Metadata Description: Boolean value indicating that the AS
+      issues only Contextual Access Tokens to this client.
+
+   *  Change Controller: IETF
+
+   *  Specification Document(s): RFC XXXX
+
+10.7.  Authorization Details Type
+
+   [RFC9396] does not establish a registry for authorization details
+   types, and Section 10 of [RFC9396] places type registration out of
+   scope.  This document therefore defines the transaction type
+   (Section 3.4) without an IANA action.  Whether the identifier should
+   instead be a collision-resistant name, as recommended by Section 2.1
+   of [RFC9396], for example a URN registered in the "OAuth URI"
+   registry, is an open issue (Appendix C).
+
+11.  References
+
+11.1.  Normative References
+
+   [RFC2104]  Krawczyk, H., Bellare, M., and R. Canetti, "HMAC: Keyed-
+              Hashing for Message Authentication", RFC 2104,
+              DOI 10.17487/RFC2104, February 1997,
+              <https://www.rfc-editor.org/rfc/rfc2104>.
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119,
+              DOI 10.17487/RFC2119, March 1997,
+              <https://www.rfc-editor.org/rfc/rfc2119>.
+
+   [RFC6749]  Hardt, D., Ed., "The OAuth 2.0 Authorization Framework",
+              RFC 6749, DOI 10.17487/RFC6749, October 2012,
+              <https://www.rfc-editor.org/rfc/rfc6749>.
+
+   [RFC7519]  Jones, M., Bradley, J., and N. Sakimura, "JSON Web Token
+              (JWT)", RFC 7519, DOI 10.17487/RFC7519, May 2015,
+              <https://www.rfc-editor.org/rfc/rfc7519>.
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
+              May 2017, <https://www.rfc-editor.org/rfc/rfc8174>.
+
+   [RFC8414]  Jones, M., Sakimura, N., and J. Bradley, "OAuth 2.0
+              Authorization Server Metadata", RFC 8414,
+              DOI 10.17487/RFC8414, June 2018,
+              <https://www.rfc-editor.org/rfc/rfc8414>.
+
+   [RFC8417]  Hunt, P., Ed., Jones, M., Denniss, W., and M. Ansari,
+              "Security Event Token (SET)", RFC 8417,
+              DOI 10.17487/RFC8417, July 2018,
+              <https://www.rfc-editor.org/rfc/rfc8417>.
+
+   [RFC8693]  Jones, M., Nadalin, A., Campbell, B., Ed., Bradley, J.,
+              and C. Mortimore, "OAuth 2.0 Token Exchange", RFC 8693,
+              DOI 10.17487/RFC8693, January 2020,
+              <https://www.rfc-editor.org/rfc/rfc8693>.
+
+   [RFC8707]  Campbell, B., Bradley, J., and H. Tschofenig, "Resource
+              Indicators for OAuth 2.0", RFC 8707, DOI 10.17487/RFC8707,
+              February 2020, <https://www.rfc-editor.org/rfc/rfc8707>.
+
+   [RFC9068]  Bertocci, V., "JSON Web Token (JWT) Profile for OAuth 2.0
+              Access Tokens", RFC 9068, DOI 10.17487/RFC9068, October
+              2021, <https://www.rfc-editor.org/rfc/rfc9068>.
+
+   [RFC9396]  Lodderstedt, T., Richer, J., and B. Campbell, "OAuth 2.0
+              Rich Authorization Requests", RFC 9396,
+              DOI 10.17487/RFC9396, May 2023,
+              <https://www.rfc-editor.org/rfc/rfc9396>.
+
+   [TXN-TOKENS]
+              Tulshibagwale, A., Fletcher, G., and P. Kasselman,
+              "Transaction Tokens", Work in Progress, Internet-Draft,
+              draft-ietf-oauth-transaction-tokens-11, 30 July 2026,
+              <https://datatracker.ietf.org/doc/html/draft-ietf-oauth-
+              transaction-tokens-11>.
+
+11.2.  Informative References
+
+   [CHAINING-PROFILE]
+              Fletcher, G., Kasselman, P., and S. O'Dell, "Transaction
+              Token Authorization Grant Profile for OAuth Identity and
+              Authorization Chaining", Work in Progress, Internet-Draft,
+              draft-fletcher-transaction-token-chaining-profile-02, 6
+              July 2026, <https://datatracker.ietf.org/doc/html/draft-
+              fletcher-transaction-token-chaining-profile-02>.
+
+   [ID-CHAINING]
+              Schwenkschuster, A., Kasselman, P., Burgin, K., Jenkins,
+              M. J., Campbell, B., and A. Parecki, "OAuth Identity and
+              Authorization Chaining Across Domains", Work in Progress,
+              Internet-Draft, draft-ietf-oauth-identity-chaining-17, 19
+              July 2026, <https://datatracker.ietf.org/doc/html/draft-
+              ietf-oauth-identity-chaining-17>.
+
+   [OIDC]     Sakimura, N., Bradley, J., Jones, M., Medeiros, B. de.,
+              and C. Mortimore, "OpenID Connect Core 1.0 incorporating
+              errata set 2", 15 December 2023,
+              <https://openid.net/specs/openid-connect-core-1_0.html>.
+
+   [RFC6838]  Freed, N., Klensin, J., and T. Hansen, "Media Type
+              Specifications and Registration Procedures", BCP 13,
+              RFC 6838, DOI 10.17487/RFC6838, January 2013,
+              <https://www.rfc-editor.org/rfc/rfc6838>.
+
+   [RFC7591]  Richer, J., Ed., Jones, M., Bradley, J., Machulak, M., and
+              P. Hunt, "OAuth 2.0 Dynamic Client Registration Protocol",
+              RFC 7591, DOI 10.17487/RFC7591, July 2015,
+              <https://www.rfc-editor.org/rfc/rfc7591>.
+
+   [RFC8705]  Campbell, B., Bradley, J., Sakimura, N., and T.
+              Lodderstedt, "OAuth 2.0 Mutual-TLS Client Authentication
+              and Certificate-Bound Access Tokens", RFC 8705,
+              DOI 10.17487/RFC8705, February 2020,
+              <https://www.rfc-editor.org/rfc/rfc8705>.
+
+   [RFC9449]  Fett, D., Campbell, B., Bradley, J., Lodderstedt, T.,
+              Jones, M., and D. Waite, "OAuth 2.0 Demonstrating Proof of
+              Possession (DPoP)", RFC 9449, DOI 10.17487/RFC9449,
+              September 2023, <https://www.rfc-editor.org/rfc/rfc9449>.
+
+   [RFC9700]  Lodderstedt, T., Bradley, J., Labunets, A., and D. Fett,
+              "Best Current Practice for OAuth 2.0 Security", BCP 240,
+              RFC 9700, DOI 10.17487/RFC9700, January 2025,
+              <https://www.rfc-editor.org/rfc/rfc9700>.
+
+Appendix A.  Comparison with Related Tokens
+
+   +==========+==========+==============+=============================+
+   | Property | JWT      | Txn-Token    | CAT                         |
+   |          | Access   |              |                             |
+   |          | Token    |              |                             |
+   +==========+==========+==============+=============================+
+   | typ      | at+jwt   | txntoken+jwt | cat+jwt                     |
+   +----------+----------+--------------+-----------------------------+
+   | Issuer   | AS       | TTS          | AS                          |
+   +----------+----------+--------------+-----------------------------+
+   | Audience | Resource | Trust domain | Single resource server      |
+   |          | server   |              |                             |
+   +----------+----------+--------------+-----------------------------+
+   | Lifetime | Minutes  | Very short   | Very short                  |
+   |          | to hours |              |                             |
+   +----------+----------+--------------+-----------------------------+
+   | txn      | No       | Yes          | Yes, per audience           |
+   +----------+----------+--------------+-----------------------------+
+   | Context  | Scope    | tctx, rctx   | authorization_details of    |
+   |          | (and     |              | type transaction (AS-       |
+   |          | RAR)     |              | granted, possibly enriched) |
+   +----------+----------+--------------+-----------------------------+
+   | Crosses  | Yes      | No           | Yes, to one RS              |
+   | trust    |          |              |                             |
+   | domains  |          |              |                             |
+   +----------+----------+--------------+-----------------------------+
+
+                        Table 3: Token Comparison
+
+Appendix B.  Relationship to Identity Chaining and the Chaining Profile
+
+   OAuth Identity and Authorization Chaining Across Domains
+   [ID-CHAINING] lets a client in trust domain A obtain, from its own AS
+   (AS-A), an authorization grant that it then presents to the AS of
+   trust domain B (AS-B) to obtain an access token for a resource server
+   in domain B.  The Transaction Token Chaining Profile
+   [CHAINING-PROFILE] profiles that flow for the case where the starting
+   credential is a Txn-Token that already exists inside domain A, so
+   that the transaction context established in domain A can cross into
+   domain B.
+
+   CATs address a different hop.  A CAT starts at an AS, for a client
+   that is outside the application it is calling, and establishes the
+   transaction context at that AS.  Neither specification requires the
+   other, and they compose:
+
+   *  In a chained flow, AS-B receives an authorization grant that
+      carries transaction context from domain A.  AS-B can evaluate that
+      context against its own policy and issue a CAT to the resource
+      server in domain B, with the granted transaction object in
+      authorization_details and a txn value for that resource server.
+      The resource server then proceeds as in Section 6.
+
+   *  Conversely, a resource server that received a CAT, and whose
+      workloads need to call a partner enterprise, can use the Txn-Token
+      it obtained in Section 6 as the starting point for the Chaining
+      Profile.
+
+   Both specifications use RAR to carry authorization context between
+   authorization servers.  Using RAR to carry the transaction context in
+   CATs (Section 3.4) lets an AS treat a transaction object the same way
+   whether it arrives directly from a client or inside a chained
+   authorization grant.
+
+Appendix C.  Open Issues
+
+   *  Definition of the transaction authorization details type
+      (Section 3.4): the type identifier (transaction is a placeholder;
+      Section 2.1 of [RFC9396] recommends collision-resistant names),
+      the set of fields to standardize, and whether a common vocabulary
+      for AI agent tasks should be defined or left to deployments.
+
+   *  Should CATs keep the distinct typ value cat+jwt, or be ordinary
+      at+jwt tokens profiled by the presence of the transaction
+      authorization details type and the txn claim?  The distinct type
+      fails closed at resource servers that do not implement this
+      specification; the plain type lets existing RAR deployments issue
+      and consume CATs with fewer changes.
+
+   *  How should a resource server convey the client's proof of
+      possession to its TTS (Section 6.1)?  A Txn-Token request
+      parameter carrying the DPoP proof is one option.
+
+   *  Should the AS return the transaction handle's expiry, for example
+      in a txn_handle_expires_in parameter?
+
+   *  Should a resource server error code be defined, for use in the
+      WWW-Authenticate response header, that signals a CAT is required?
+
+   *  Should the AS be able to end a transaction explicitly before its
+      handle expires, for example through a revocation-style endpoint
+      for handles?
+
+   *  How should this draft align with the WIMSE WG and with AI agent
+      authorization work?
+
+Acknowledgments
+
+   The authors thank the authors of [TXN-TOKENS], whose work this
+   document builds on, and Jeff Lombardo, Girish Konda, Wes Jackson, and
+   Ashay Raut for their feedback on earlier versions of this document.
+
+Document History
+
+   -02
+
+   *  Renamed the document from "Transactional Access Tokens" to
+      "Contextual Access Token Profile", resolving the naming open
+      issue.  Tokens are now called Contextual Access Tokens (CATs).
+      Renamed the typ value to cat+jwt, the token type URN to
+      urn:ietf:params:oauth:token-type:contextual_access_token, and the
+      metadata parameters to contextual_access_tokens_supported and
+      contextual_access_tokens_required.  The document name changed from
+      draft-tulshi-oauth-transactional-access-tokens to draft-tulshi-
+      oauth-contextual-access-token-profile.
+
+   *  Added Pieter Kasselman as a co-author.
+
+   -01
+
+   *  Aligned transaction context with Rich Authorization Requests
+      [RFC9396].  Clients now request transaction context with an
+      ordinary authorization_details parameter, using a new transaction
+      authorization details type, and the CAT carries the granted and
+      possibly enriched object in its authorization_details claim.
+      Removed the tctx and rctx claims and the Txn-Token request context
+      parameters from the token request.  This also resolves the
+      question of why both request context and authorization_details
+      were supported.
+
+   *  Rewrote the Transaction Context section to describe the AS's
+      evaluation and enrichment of the requested object, replacing the
+      earlier framing of RAR as copying the request into the token.
+
+   *  Added a positioning table to the Introduction and an appendix on
+      the relationship to Identity Chaining and the Transaction Token
+      Chaining Profile.
+
+   *  Added a section on exchanging sender-constrained CATs for Txn-
+      Tokens, in which the TTS verifies the client's presentation
+      itself.
+
+   *  Added a Durable Consent security consideration.
+
+   *  Updated the Txn-Token interoperability section so that the TTS
+      maps the transaction authorization details object into tctx.
+
+   *  Updated the comparison table, examples, and IANA Considerations.
+
+   *  Updated the open issues: replaced the tctx vocabulary question
+      with the definition of the transaction authorization details type,
+      and added the typ and presentation-evidence questions.
+
+   -00
+
+   *  Initial version.
+
+Authors' Addresses
+
+   Atul Tulshibagwale
+   CrowdStrike
+   Email: atul.tulshibagwale@crowdstrike.com
+
+
+   Pieter Kasselman
+   Defakto Security
+   Email: pieter@defakto.security

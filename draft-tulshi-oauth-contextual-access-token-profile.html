@@ -4,44 +4,48 @@
 <meta charset="utf-8">
 <meta content="Common,Latin" name="scripts">
 <meta content="initial-scale=1.0" name="viewport">
-<title>Transactional Access Tokens</title>
+<title>Contextual Access Token Profile</title>
 <meta content="Atul Tulshibagwale" name="author">
+<meta content="Pieter Kasselman" name="author">
 <meta content="
        OAuth 2.0 access tokens are typically scoped to a session rather than
 to a transaction. They carry no transaction identifier and no context
-beyond scope. This document defines Transactional Access Tokens: a
+beyond scope. This document defines Contextual Access Tokens: a
 profile of JSON Web Token (JWT) access tokens that carries a
-transaction identifier and authorization server-asserted transaction
+transaction identifier and authorization server-granted transaction
 context, has a very short lifetime, and is audienced to a single
-resource server. Transactional Access Tokens align with the claims and
-semantics of OAuth Transaction Tokens, so that transaction context can
-flow from the authorization server to a resource server and onward
-into that resource server's trust domain. A primary use case is
-task-scoped authorization of AI agents, where the authorization server
-makes a fresh policy decision for each transaction. 
+resource server. Transaction context is requested and conveyed using
+OAuth 2.0 Rich Authorization Requests. Contextual Access Tokens
+align with the claims and semantics of OAuth Transaction Tokens, so
+that transaction context can flow from the authorization server to a
+resource server and onward into that resource server's trust domain.
+A primary use case is task-scoped authorization of AI agents, where
+the authorization server makes a fresh policy decision for each
+transaction. 
     " name="description">
-<meta content="xml2rfc 3.34.1" name="generator">
+<meta content="xml2rfc 3.35.0" name="generator">
 <meta content="OAuth" name="keyword">
 <meta content="access token" name="keyword">
 <meta content="transaction token" name="keyword">
+<meta content="rich authorization requests" name="keyword">
 <meta content="AI agents" name="keyword">
-<meta content="draft-tulshi-oauth-transactional-access-tokens-latest" name="ietf.draft">
+<meta content="draft-tulshi-oauth-contextual-access-token-profile-latest" name="ietf.draft">
 <!-- Generator version information:
-  xml2rfc 3.34.1
-    Python 3.14.7
-    ConfigArgParse 1.7.7
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
     google-i18n-address 3.1.1
     intervaltree 3.2.1
     Jinja2 3.1.6
-    lxml 6.1.1
+    lxml 6.2.1
     natsort 8.4.0
-    platformdirs 4.11.10
+    platformdirs 4.14.9
     pycountry 24.6.1
-    PyYAML 6.0.3
-    requests 2.33.1
-    wcwidth 0.8.4
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
 -->
-<link href="draft-tulshi-oauth-transactional-access-tokens.xml" rel="alternate" type="application/rfc+xml">
+<link href="draft-tulshi-oauth-contextual-access-token-profile.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
 <style type="text/css">@font-face {
   font-family: 'Lora';
@@ -1040,7 +1044,7 @@ svg {
   & :is([stroke="white"], [stroke^="#fff"]) {
     stroke: var(--background-color);
   }
-  & :is([fill="black"], [fill^="#000"], :not([fill])) {
+  & :is([fill="black"], [fill^="#000"], :not([fill], [fill] *)) {
     fill: var(--text-color);
   }
   & :is([fill="white"], [fill^="#fff"]) {
@@ -1054,12 +1058,12 @@ svg {
 <table class="ears">
 <thead><tr>
 <td class="left">Internet-Draft</td>
-<td class="center">Transactional Access Tokens</td>
-<td class="right">September 2026</td>
+<td class="center">Contextual Access Token Profile</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
-<td class="left">Tulshibagwale</td>
-<td class="center">Expires 3 April 2027</td>
+<td class="left">Tulshibagwale &amp; Kasselman</td>
+<td class="center">Expires 20 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1069,39 +1073,45 @@ svg {
 <dt class="label-workgroup">Workgroup:</dt>
 <dd class="workgroup">Web Authorization Protocol</dd>
 <dt class="label-internet-draft">Internet-Draft:</dt>
-<dd class="internet-draft">draft-tulshi-oauth-transactional-access-tokens-latest</dd>
+<dd class="internet-draft">draft-tulshi-oauth-contextual-access-token-profile-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-09-30" class="published">30 September 2026</time>
+<time datetime="2026-12-17" class="published">17 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-04-03">3 April 2027</time></dd>
-<dt class="label-authors">Author:</dt>
+<dd class="expires"><time datetime="2027-06-20">20 June 2027</time></dd>
+<dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
       <div class="author-name">A. Tulshibagwale</div>
 <div class="org">CrowdStrike</div>
 </div>
+<div class="author">
+      <div class="author-name">P. Kasselman</div>
+<div class="org">Defakto Security</div>
+</div>
 </dd>
 </dl>
 </div>
-<h1 id="title">Transactional Access Tokens</h1>
+<h1 id="title">Contextual Access Token Profile</h1>
 <section id="section-abstract">
       <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
 <p id="section-abstract-1">OAuth 2.0 access tokens are typically scoped to a session rather than
 to a transaction. They carry no transaction identifier and no context
-beyond scope. This document defines Transactional Access Tokens: a
+beyond scope. This document defines Contextual Access Tokens: a
 profile of JSON Web Token (JWT) access tokens that carries a
-transaction identifier and authorization server-asserted transaction
+transaction identifier and authorization server-granted transaction
 context, has a very short lifetime, and is audienced to a single
-resource server. Transactional Access Tokens align with the claims and
-semantics of OAuth Transaction Tokens, so that transaction context can
-flow from the authorization server to a resource server and onward
-into that resource server's trust domain. A primary use case is
-task-scoped authorization of AI agents, where the authorization server
-makes a fresh policy decision for each transaction.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+resource server. Transaction context is requested and conveyed using
+OAuth 2.0 Rich Authorization Requests. Contextual Access Tokens
+align with the claims and semantics of OAuth Transaction Tokens, so
+that transaction context can flow from the authorization server to a
+resource server and onward into that resource server's trust domain.
+A primary use case is task-scoped authorization of AI agents, where
+the authorization server makes a fresh policy decision for each
+transaction.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
 </section>
 <section class="note rfcEditorRemove" id="section-note.1">
       <h2 id="name-about-this-document">
@@ -1109,7 +1119,7 @@ makes a fresh policy decision for each transaction.<a href="#section-abstract-1"
       </h2>
 <p id="section-note.1-1">This note is to be removed before publishing as an RFC.<a href="#section-note.1-1" class="pilcrow">¶</a></p>
 <p id="section-note.1-2">
-        Status information for this document may be found at <span><a href="https://datatracker.ietf.org/doc/draft-tulshi-oauth-transactional-access-tokens/">https://datatracker.ietf.org/doc/draft-tulshi-oauth-transactional-access-tokens/</a></span>.<a href="#section-note.1-2" class="pilcrow">¶</a></p>
+        Status information for this document may be found at <span><a href="https://datatracker.ietf.org/doc/draft-tulshi-oauth-contextual-access-token-profile/">https://datatracker.ietf.org/doc/draft-tulshi-oauth-contextual-access-token-profile/</a></span>.<a href="#section-note.1-2" class="pilcrow">¶</a></p>
 <p id="section-note.1-3">
         Discussion of this document takes place on the
         Web Authorization Protocol Working Group mailing list (<span><a href="mailto:oauth@ietf.org">mailto:oauth@ietf.org</a></span>),
@@ -1135,7 +1145,7 @@ makes a fresh policy decision for each transaction.<a href="#section-abstract-1"
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 3 April 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 20 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1165,13 +1175,30 @@ makes a fresh policy decision for each transaction.<a href="#section-abstract-1"
         </h2>
 <nav class="toc"><ul class="compact toc ulBare ulEmpty">
 <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
-            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+            <p id="section-toc.1-1.1.1"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
 <ul class="compact toc ulBare ulEmpty">
 <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1">
-                <p id="section-toc.1-1.1.2.1.1" class="keepWithNext"><a href="#section-1.1" class="auto internal xref">1.1</a>.  <a href="#name-requirements-language" class="internal xref">Requirements Language</a></p>
+                <p id="section-toc.1-1.1.2.1.1"><a href="#section-1.1" class="auto internal xref">1.1</a>.  <a href="#name-examples" class="internal xref">Examples</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1.2.1">
+                    <p id="section-toc.1-1.1.2.1.2.1.1" class="keepWithNext"><a href="#section-1.1.1" class="auto internal xref">1.1.1</a>.  <a href="#name-token-exchange-request-new-" class="internal xref">Token Exchange Request (New Transaction)</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1.2.2">
+                    <p id="section-toc.1-1.1.2.1.2.2.1" class="keepWithNext"><a href="#section-1.1.2" class="auto internal xref">1.1.2</a>.  <a href="#name-token-response" class="internal xref">Token Response</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1.2.3">
+                    <p id="section-toc.1-1.1.2.1.2.3.1" class="keepWithNext"><a href="#section-1.1.3" class="auto internal xref">1.1.3</a>.  <a href="#name-decoded-cat" class="internal xref">Decoded CAT</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1.2.4">
+                    <p id="section-toc.1-1.1.2.1.2.4.1"><a href="#section-1.1.4" class="auto internal xref">1.1.4</a>.  <a href="#name-additional-cat-for-the-same" class="internal xref">Additional CAT for the Same Transaction (Refresh Token Grant)</a></p>
+</li>
+                </ul>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.2">
-                <p id="section-toc.1-1.1.2.2.1" class="keepWithNext"><a href="#section-1.2" class="auto internal xref">1.2</a>.  <a href="#name-terminology" class="internal xref">Terminology</a></p>
+                <p id="section-toc.1-1.1.2.2.1"><a href="#section-1.2" class="auto internal xref">1.2</a>.  <a href="#name-requirements-language" class="internal xref">Requirements Language</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.3">
+                <p id="section-toc.1-1.1.2.3.1"><a href="#section-1.3" class="auto internal xref">1.3</a>.  <a href="#name-terminology" class="internal xref">Terminology</a></p>
 </li>
             </ul>
 </li>
@@ -1191,10 +1218,13 @@ makes a fresh policy decision for each transaction.<a href="#section-abstract-1"
                 <p id="section-toc.1-1.3.2.3.1"><a href="#section-3.3" class="auto internal xref">3.3</a>.  <a href="#name-transaction-identifier-gene" class="internal xref">Transaction Identifier Generation</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.4">
-                <p id="section-toc.1-1.3.2.4.1"><a href="#section-3.4" class="auto internal xref">3.4</a>.  <a href="#name-transaction-context" class="internal xref">Transaction Context</a></p>
+                <p id="section-toc.1-1.3.2.4.1"><a href="#section-3.4" class="auto internal xref">3.4</a>.  <a href="#name-transaction-authorization-d" class="internal xref">Transaction Authorization Details Type</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.5">
-                <p id="section-toc.1-1.3.2.5.1"><a href="#section-3.5" class="auto internal xref">3.5</a>.  <a href="#name-token-lifetime" class="internal xref">Token Lifetime</a></p>
+                <p id="section-toc.1-1.3.2.5.1"><a href="#section-3.5" class="auto internal xref">3.5</a>.  <a href="#name-transaction-context" class="internal xref">Transaction Context</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.6">
+                <p id="section-toc.1-1.3.2.6.1"><a href="#section-3.6" class="auto internal xref">3.6</a>.  <a href="#name-token-lifetime" class="internal xref">Token Lifetime</a></p>
 </li>
             </ul>
 </li>
@@ -1205,7 +1235,7 @@ makes a fresh policy decision for each transaction.<a href="#section-abstract-1"
                 <p id="section-toc.1-1.4.2.1.1"><a href="#section-4.1" class="auto internal xref">4.1</a>.  <a href="#name-supported-grants" class="internal xref">Supported Grants</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2">
-                <p id="section-toc.1-1.4.2.2.1"><a href="#section-4.2" class="auto internal xref">4.2</a>.  <a href="#name-requesting-a-txn-at" class="internal xref">Requesting a Txn-AT</a></p>
+                <p id="section-toc.1-1.4.2.2.1"><a href="#section-4.2" class="auto internal xref">4.2</a>.  <a href="#name-requesting-a-cat" class="internal xref">Requesting a CAT</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.3">
                 <p id="section-toc.1-1.4.2.3.1"><a href="#section-4.3" class="auto internal xref">4.3</a>.  <a href="#name-request-parameters" class="internal xref">Request Parameters</a></p>
@@ -1217,7 +1247,7 @@ makes a fresh policy decision for each transaction.<a href="#section-abstract-1"
                 <p id="section-toc.1-1.4.2.5.1"><a href="#section-4.5" class="auto internal xref">4.5</a>.  <a href="#name-transaction-handle" class="internal xref">Transaction Handle</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.6">
-                <p id="section-toc.1-1.4.2.6.1"><a href="#section-4.6" class="auto internal xref">4.6</a>.  <a href="#name-token-response" class="internal xref">Token Response</a></p>
+                <p id="section-toc.1-1.4.2.6.1"><a href="#section-4.6" class="auto internal xref">4.6</a>.  <a href="#name-token-response-2" class="internal xref">Token Response</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.7">
                 <p id="section-toc.1-1.4.2.7.1"><a href="#section-4.7" class="auto internal xref">4.7</a>.  <a href="#name-errors" class="internal xref">Errors</a></p>
@@ -1229,6 +1259,11 @@ makes a fresh policy decision for each transaction.<a href="#section-abstract-1"
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
             <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-interoperability-with-trans" class="internal xref">Interoperability with Transaction Tokens</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.1">
+                <p id="section-toc.1-1.6.2.1.1"><a href="#section-6.1" class="auto internal xref">6.1</a>.  <a href="#name-sender-constrained-cats" class="internal xref">Sender-Constrained CATs</a></p>
+</li>
+            </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
             <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
@@ -1243,21 +1278,24 @@ makes a fresh policy decision for each transaction.<a href="#section-abstract-1"
                 <p id="section-toc.1-1.7.2.3.1"><a href="#section-7.3" class="auto internal xref">7.3</a>.  <a href="#name-durable-credentials" class="internal xref">Durable Credentials</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.4">
-                <p id="section-toc.1-1.7.2.4.1"><a href="#section-7.4" class="auto internal xref">7.4</a>.  <a href="#name-transaction-handle-theft" class="internal xref">Transaction Handle Theft</a></p>
+                <p id="section-toc.1-1.7.2.4.1"><a href="#section-7.4" class="auto internal xref">7.4</a>.  <a href="#name-durable-consent" class="internal xref">Durable Consent</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.5">
-                <p id="section-toc.1-1.7.2.5.1"><a href="#section-7.5" class="auto internal xref">7.5</a>.  <a href="#name-context-integrity" class="internal xref">Context Integrity</a></p>
+                <p id="section-toc.1-1.7.2.5.1"><a href="#section-7.5" class="auto internal xref">7.5</a>.  <a href="#name-transaction-handle-theft" class="internal xref">Transaction Handle Theft</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.6">
-                <p id="section-toc.1-1.7.2.6.1"><a href="#section-7.6" class="auto internal xref">7.6</a>.  <a href="#name-generating-transaction-iden" class="internal xref">Generating Transaction Identifiers</a></p>
+                <p id="section-toc.1-1.7.2.6.1"><a href="#section-7.6" class="auto internal xref">7.6</a>.  <a href="#name-context-integrity" class="internal xref">Context Integrity</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.7">
+                <p id="section-toc.1-1.7.2.7.1"><a href="#section-7.7" class="auto internal xref">7.7</a>.  <a href="#name-generating-transaction-iden" class="internal xref">Generating Transaction Identifiers</a></p>
 <ul class="compact toc ulBare ulEmpty">
-<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.6.2.1">
-                    <p id="section-toc.1-1.7.2.6.2.1.1"><a href="#section-7.6.1" class="auto internal xref">7.6.1</a>.  <a href="#name-compromise-of-k_txn" class="internal xref">Compromise of K_txn</a></p>
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.7.2.1">
+                    <p id="section-toc.1-1.7.2.7.2.1.1"><a href="#section-7.7.1" class="auto internal xref">7.7.1</a>.  <a href="#name-compromise-of-k_txn" class="internal xref">Compromise of K_txn</a></p>
 </li>
                 </ul>
 </li>
-              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.7">
-                <p id="section-toc.1-1.7.2.7.1"><a href="#section-7.7" class="auto internal xref">7.7</a>.  <a href="#name-clock-skew" class="internal xref">Clock Skew</a></p>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.8">
+                <p id="section-toc.1-1.7.2.8.1"><a href="#section-7.8" class="auto internal xref">7.8</a>.  <a href="#name-clock-skew" class="internal xref">Clock Skew</a></p>
 </li>
             </ul>
 </li>
@@ -1299,6 +1337,9 @@ makes a fresh policy decision for each transaction.<a href="#section-abstract-1"
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.6">
                 <p id="section-toc.1-1.10.2.6.1"><a href="#section-10.6" class="auto internal xref">10.6</a>.  <a href="#name-oauth-dynamic-client-regist" class="internal xref">OAuth Dynamic Client Registration Metadata Registration</a></p>
 </li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.7">
+                <p id="section-toc.1-1.10.2.7.1"><a href="#section-10.7" class="auto internal xref">10.7</a>.  <a href="#name-authorization-details-type" class="internal xref">Authorization Details Type</a></p>
+</li>
             </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
@@ -1316,21 +1357,7 @@ makes a fresh policy decision for each transaction.<a href="#section-abstract-1"
             <p id="section-toc.1-1.12.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-comparison-with-related-tok" class="internal xref">Comparison with Related Tokens</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
-            <p id="section-toc.1-1.13.1"><a href="#appendix-B" class="auto internal xref">Appendix B</a>.  <a href="#name-examples" class="internal xref">Examples</a></p>
-<ul class="compact toc ulBare ulEmpty">
-<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.1">
-                <p id="section-toc.1-1.13.2.1.1"><a href="#appendix-B.1" class="auto internal xref">B.1</a>.  <a href="#name-token-exchange-request-new-" class="internal xref">Token Exchange Request (New Transaction)</a></p>
-</li>
-              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.2">
-                <p id="section-toc.1-1.13.2.2.1"><a href="#appendix-B.2" class="auto internal xref">B.2</a>.  <a href="#name-token-response-2" class="internal xref">Token Response</a></p>
-</li>
-              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.3">
-                <p id="section-toc.1-1.13.2.3.1"><a href="#appendix-B.3" class="auto internal xref">B.3</a>.  <a href="#name-decoded-txn-at" class="internal xref">Decoded Txn-AT</a></p>
-</li>
-              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.4">
-                <p id="section-toc.1-1.13.2.4.1"><a href="#appendix-B.4" class="auto internal xref">B.4</a>.  <a href="#name-additional-txn-at-for-the-s" class="internal xref">Additional Txn-AT for the Same Transaction (Refresh Token Grant)</a></p>
-</li>
-            </ul>
+            <p id="section-toc.1-1.13.1"><a href="#appendix-B" class="auto internal xref">Appendix B</a>.  <a href="#name-relationship-to-identity-ch" class="internal xref">Relationship to Identity Chaining and the Chaining Profile</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
             <p id="section-toc.1-1.14.1"><a href="#appendix-C" class="auto internal xref">Appendix C</a>.  <a href="#name-open-issues" class="internal xref">Open Issues</a></p>
@@ -1342,10 +1369,7 @@ makes a fresh policy decision for each transaction.<a href="#section-abstract-1"
             <p id="section-toc.1-1.16.1"><a href="#appendix-E" class="auto internal xref"></a><a href="#name-document-history" class="internal xref">Document History</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17">
-            <p id="section-toc.1-1.17.1"><a href="#appendix-F" class="auto internal xref"></a><a href="#name-contributors" class="internal xref">Contributors</a></p>
-</li>
-          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.18">
-            <p id="section-toc.1-1.18.1"><a href="#appendix-G" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
+            <p id="section-toc.1-1.17.1"><a href="#appendix-F" class="auto internal xref"></a><a href="#name-authors-addresses" class="internal xref">Authors' Addresses</a></p>
 </li>
         </ul>
 </nav>
@@ -1370,83 +1394,280 @@ audienced to the trust domain rather than to any single workload.
 Txn-Tokens are not intended for use across trust domain boundaries,
 and a resource server outside the trust domain that issued a Txn-Token
 receives none of that context.<a href="#section-1-2" class="pilcrow">¶</a></p>
-<p id="section-1-3">This document defines Transactional Access Tokens (Txn-ATs). A Txn-AT is an
+<p id="section-1-3">Transaction context therefore needs to travel over several kinds of
+hop, each addressed by a different specification:<a href="#section-1-3" class="pilcrow">¶</a></p>
+<span id="name-transaction-context-across-"></span><table class="center" id="table-1">
+        <caption>
+<a href="#table-1" class="selfRef">Table 1</a>:
+<a href="#name-transaction-context-across-" class="selfRef">Transaction Context Across Hops</a>
+        </caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Hop</th>
+            <th class="text-left" rowspan="1" colspan="1">Specification</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Inside an application, between its workloads</td>
+            <td class="text-left" rowspan="1" colspan="1">Transaction Tokens <span>[<a href="#TXN-TOKENS" class="cite xref">TXN-TOKENS</a>]</span>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Across enterprises</td>
+            <td class="text-left" rowspan="1" colspan="1">Transaction Token Chaining Profile <span>[<a href="#CHAINING-PROFILE" class="cite xref">CHAINING-PROFILE</a>]</span> with Identity and Authorization Chaining <span>[<a href="#ID-CHAINING" class="cite xref">ID-CHAINING</a>]</span>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">From an AS or identity provider to an application (resource server)</td>
+            <td class="text-left" rowspan="1" colspan="1">Contextual Access Tokens (this document)</td>
+          </tr>
+        </tbody>
+      </table>
+<p id="section-1-5">This document defines Contextual Access Tokens (CATs). A CAT is an
 OAuth access token, based on the JWT access token profile <span>[<a href="#RFC9068" class="cite xref">RFC9068</a>]</span>,
 that also carries the transaction identifier and context semantics of
-a Txn-Token. Unlike a Txn-Token, a Txn-AT is audienced to a single
-resource server.<a href="#section-1-3" class="pilcrow">¶</a></p>
-<p id="section-1-4">Txn-ATs provide the following benefits:<a href="#section-1-4" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="normal type-1" id="section-1-5">
-<li id="section-1-5.1">
-          <p id="section-1-5.1.1">Resource servers receive AS-asserted transaction context, not only
-scope.<a href="#section-1-5.1.1" class="pilcrow">¶</a></p>
+a Txn-Token. Unlike a Txn-Token, a CAT is audienced to a single
+resource server. Unlike the Chaining Profile, which starts from a
+Txn-Token that already exists inside a trust domain, a CAT starts
+at the AS, for a client outside the application. The two compose: an
+AS participating in a chained flow can itself issue a CAT to the
+resource server it serves (<a href="#chaining" class="auto internal xref">Appendix B</a>).<a href="#section-1-5" class="pilcrow">¶</a></p>
+<p id="section-1-6">Clients request transaction context, and the AS conveys the context it
+grants, using OAuth 2.0 Rich Authorization Requests (RAR) <span>[<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>.
+This document defines an <code>authorization_details</code> type that carries the
+transaction context (<a href="#txn-details" class="auto internal xref">Section 3.4</a>). An AS that already supports RAR
+reuses its existing request handling and policy to issue CATs.<a href="#section-1-6" class="pilcrow">¶</a></p>
+<p id="section-1-7">CATs provide the following benefits:<a href="#section-1-7" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-1-8">
+<li id="section-1-8.1">
+          <p id="section-1-8.1.1">Resource servers receive AS-granted transaction context, not only
+scope.<a href="#section-1-8.1.1" class="pilcrow">¶</a></p>
 </li>
-        <li id="section-1-5.2">
-          <p id="section-1-5.2.1">A client, such as an AI agent authorized for a specific task, can
+        <li id="section-1-8.2">
+          <p id="section-1-8.2.1">A client, such as an AI agent authorized for a specific task, can
 be issued a token bounded to that task, with no more durable
 permission than the task requires. The AS evaluates policy for
 every transaction and can deny any individual transaction, placing
-the AS in control of each authorization decision.<a href="#section-1-5.2.1" class="pilcrow">¶</a></p>
+the AS in control of each authorization decision.<a href="#section-1-8.2.1" class="pilcrow">¶</a></p>
 </li>
-        <li id="section-1-5.3">
-          <p id="section-1-5.3.1">The transaction identifier and context can be carried from the
+        <li id="section-1-8.3">
+          <p id="section-1-8.3.1">The transaction identifier and context can be carried from the
 resource server into its own trust domain via Txn-Tokens
-(<a href="#txn-token-interop" class="auto internal xref">Section 6</a>).<a href="#section-1-5.3.1" class="pilcrow">¶</a></p>
+(<a href="#txn-token-interop" class="auto internal xref">Section 6</a>).<a href="#section-1-8.3.1" class="pilcrow">¶</a></p>
 </li>
       </ol>
-<p id="section-1-6">In the model defined here, consent and client authority are durable,
-while tokens are per-transaction.<a href="#section-1-6" class="pilcrow">¶</a></p>
-<div id="requirements-language">
+<p id="section-1-9">In the model defined here, consent and client authority are durable,
+while tokens are per-transaction.<a href="#section-1-9" class="pilcrow">¶</a></p>
+<div id="examples">
 <section id="section-1.1">
-        <h3 id="name-requirements-language">
-<a href="#section-1.1" class="section-number selfRef">1.1. </a><a href="#name-requirements-language" class="section-name selfRef">Requirements Language</a>
+        <h3 id="name-examples">
+<a href="#section-1.1" class="section-number selfRef">1.1. </a><a href="#name-examples" class="section-name selfRef">Examples</a>
         </h3>
-<p id="section-1.1-1">The key words "<span class="bcp14">MUST</span>", "<span class="bcp14">MUST NOT</span>", "<span class="bcp14">REQUIRED</span>", "<span class="bcp14">SHALL</span>", "<span class="bcp14">SHALL NOT</span>", "<span class="bcp14">SHOULD</span>", "<span class="bcp14">SHOULD NOT</span>", "<span class="bcp14">RECOMMENDED</span>", "<span class="bcp14">NOT RECOMMENDED</span>",
+<p id="section-1.1-1">The following examples illustrate the flow. An AI agent holding a
+token for a user obtains a CAT for one resource server, then a
+second CAT for another resource server in the same transaction.
+The elements shown are defined in the sections that follow. Line
+breaks within values are for display purposes only.<a href="#section-1.1-1" class="pilcrow">¶</a></p>
+<div id="ex-token-exchange-new">
+<section id="section-1.1.1">
+          <h4 id="name-token-exchange-request-new-">
+<a href="#section-1.1.1" class="section-number selfRef">1.1.1. </a><a href="#name-token-exchange-request-new-" class="section-name selfRef">Token Exchange Request (New Transaction)</a>
+          </h4>
+<div class="lang-http-message sourcecode" id="section-1.1.1-1">
+<pre>
+POST /token HTTP/1.1
+Host: as.example.com
+Content-Type: application/x-www-form-urlencoded
+DPoP: eyJ0eXAiOiJkcG9wK2p3dCIs...
+
+grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3A
+  token-exchange
+&amp;requested_token_type=urn%3Aietf%3Aparams%3Aoauth%3A
+  token-type%3Acontextual_access_token
+&amp;subject_token=eyJhbGciOiJFUzI1NiIs...
+&amp;subject_token_type=urn%3Aietf%3Aparams%3Aoauth%3A
+  token-type%3Aaccess_token
+&amp;actor_token=eyJhbGciOiJFUzI1NiIs...
+&amp;actor_token_type=urn%3Aietf%3Aparams%3Aoauth%3A
+  token-type%3Ajwt
+&amp;resource=https%3A%2F%2Fapi.example.net
+&amp;authorization_details=%5B%7B%22type%22%3A%22transaction%22%2C
+  %22task%22%3A%22summarize_invoices%22%2C
+  %22period%22%3A%222026-Q3%22%2C
+  %22actions%22%3A%5B%22read%22%5D%7D%5D
+</pre><a href="#section-1.1.1-1" class="pilcrow">¶</a>
+</div>
+<p id="section-1.1.1-2">The <code>authorization_details</code> parameter, decoded:<a href="#section-1.1.1-2" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-1.1.1-3">
+<pre>
+[
+  {
+    "type": "transaction",
+    "task": "summarize_invoices",
+    "period": "2026-Q3",
+    "actions": ["read"]
+  }
+]
+</pre><a href="#section-1.1.1-3" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="ex-token-response">
+<section id="section-1.1.2">
+          <h4 id="name-token-response">
+<a href="#section-1.1.2" class="section-number selfRef">1.1.2. </a><a href="#name-token-response" class="section-name selfRef">Token Response</a>
+          </h4>
+<div class="lang-json sourcecode" id="section-1.1.2-1">
+<pre>
+{
+  "access_token": "eyJ0eXAiOiJjYXQrand0IiwiYWxnIjo...",
+  "issued_token_type":
+    "urn:ietf:params:oauth:token-type:contextual_access_token",
+  "token_type": "DPoP",
+  "expires_in": 60,
+  "txn_handle": "th_9Qm2xVb7LkP0sR4tYw8eZa"
+}
+</pre><a href="#section-1.1.2-1" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="decoded-cat">
+<section id="section-1.1.3">
+          <h4 id="name-decoded-cat">
+<a href="#section-1.1.3" class="section-number selfRef">1.1.3. </a><a href="#name-decoded-cat" class="section-name selfRef">Decoded CAT</a>
+          </h4>
+<p id="section-1.1.3-1">Header:<a href="#section-1.1.3-1" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-1.1.3-2">
+<pre>
+{
+  "typ": "cat+jwt",
+  "alg": "ES256",
+  "kid": "as-2026-09"
+}
+</pre><a href="#section-1.1.3-2" class="pilcrow">¶</a>
+</div>
+<p id="section-1.1.3-3">Payload:<a href="#section-1.1.3-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-1.1.3-4">
+<pre>
+{
+  "iss": "https://as.example.com",
+  "aud": "https://api.example.net",
+  "sub": "pw-5c1e9f0a2b",
+  "client_id": "agent-7f3a",
+  "iat": 1790560000,
+  "exp": 1790560060,
+  "jti": "0f8b6a4e-2d1c-4b7e-9a3f-6c5d4e3b2a10",
+  "txn": "k3JdQ9vX2mPz7LwR5tYb8A",
+  "authorization_details": [
+    {
+      "type": "transaction",
+      "task": "summarize_invoices",
+      "period": "2026-Q3",
+      "actions": ["read"],
+      "requester": {
+        "authn": "private_key_jwt",
+        "req_ip": "198.51.100.7"
+      }
+    }
+  ],
+  "act": {
+    "sub": "agent-7f3a"
+  },
+  "cnf": {
+    "jkt": "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I"
+  }
+}
+</pre><a href="#section-1.1.3-4" class="pilcrow">¶</a>
+</div>
+<p id="section-1.1.3-5">The AS granted the <code>task</code>, <code>period</code>, and <code>actions</code> fields as requested
+and enriched the object with a <code>requester</code> field describing how the
+client authenticated and from where.<a href="#section-1.1.3-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="ex-additional-tat-refresh">
+<section id="section-1.1.4">
+          <h4 id="name-additional-cat-for-the-same">
+<a href="#section-1.1.4" class="section-number selfRef">1.1.4. </a><a href="#name-additional-cat-for-the-same" class="section-name selfRef">Additional CAT for the Same Transaction (Refresh Token Grant)</a>
+          </h4>
+<div class="lang-http-message sourcecode" id="section-1.1.4-1">
+<pre>
+POST /token HTTP/1.1
+Host: as.example.com
+Content-Type: application/x-www-form-urlencoded
+DPoP: eyJ0eXAiOiJkcG9wK2p3dCIs...
+
+grant_type=refresh_token
+&amp;refresh_token=rt_Hq4mN8vK2pXz
+&amp;requested_token_type=urn%3Aietf%3Aparams%3Aoauth%3A
+  token-type%3Acontextual_access_token
+&amp;resource=https%3A%2F%2Fbilling.example.org
+&amp;txn_handle=th_9Qm2xVb7LkP0sR4tYw8eZa
+</pre><a href="#section-1.1.4-1" class="pilcrow">¶</a>
+</div>
+<p id="section-1.1.4-2">The request omits <code>authorization_details</code>, so the AS carries forward
+the transaction context it established for the transaction. The
+resulting CAT has <code>aud</code> set to <code>https://billing.example.org</code>, a
+<code>txn</code> value that cannot be correlated with <code>k3JdQ9vX2mPz7LwR5tYb8A</code>,
+and a transaction authorization details object that the AS has
+evaluated for, and may have tailored to, the new audience.<a href="#section-1.1.4-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="requirements-language">
+<section id="section-1.2">
+        <h3 id="name-requirements-language">
+<a href="#section-1.2" class="section-number selfRef">1.2. </a><a href="#name-requirements-language" class="section-name selfRef">Requirements Language</a>
+        </h3>
+<p id="section-1.2-1">The key words "<span class="bcp14">MUST</span>", "<span class="bcp14">MUST NOT</span>", "<span class="bcp14">REQUIRED</span>", "<span class="bcp14">SHALL</span>", "<span class="bcp14">SHALL NOT</span>", "<span class="bcp14">SHOULD</span>", "<span class="bcp14">SHOULD NOT</span>", "<span class="bcp14">RECOMMENDED</span>", "<span class="bcp14">NOT RECOMMENDED</span>",
 "<span class="bcp14">MAY</span>", and "<span class="bcp14">OPTIONAL</span>" in this document are to be interpreted as
 described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span> <span>[<a href="#RFC8174" class="cite xref">RFC8174</a>]</span> when, and only when, they
-appear in all capitals, as shown here.<a href="#section-1.1-1" class="pilcrow">¶</a></p>
+appear in all capitals, as shown here.<a href="#section-1.2-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="terminology">
-<section id="section-1.2">
+<section id="section-1.3">
         <h3 id="name-terminology">
-<a href="#section-1.2" class="section-number selfRef">1.2. </a><a href="#name-terminology" class="section-name selfRef">Terminology</a>
+<a href="#section-1.3" class="section-number selfRef">1.3. </a><a href="#name-terminology" class="section-name selfRef">Terminology</a>
         </h3>
-<p id="section-1.2-1">This document uses the terms "access token", "authorization server",
+<p id="section-1.3-1">This document uses the terms "access token", "authorization server",
 "client", "refresh token", and "resource server" defined in
-<span>[<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>, and the terms "Transaction Token", "Txn-Token",
-"Transaction Token Service", "trust domain", and "workload" defined in
-<span>[<a href="#TXN-TOKENS" class="cite xref">TXN-TOKENS</a>]</span>.<a href="#section-1.2-1" class="pilcrow">¶</a></p>
-<span class="break"></span><dl class="dlParallel" id="section-1.2-2">
-          <dt id="section-1.2-2.1">Transactional Access Token (Txn-AT):</dt>
-          <dd style="margin-left: 1.5em" id="section-1.2-2.2">
-            <p id="section-1.2-2.2.1">An access token conforming to this specification.<a href="#section-1.2-2.2.1" class="pilcrow">¶</a></p>
+<span>[<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>, the terms "authorization details" and "authorization
+details type" defined in <span>[<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>, and the terms "Transaction
+Token", "Txn-Token", "Transaction Token Service", "trust domain", and
+"workload" defined in <span>[<a href="#TXN-TOKENS" class="cite xref">TXN-TOKENS</a>]</span>.<a href="#section-1.3-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-1.3-2">
+          <dt id="section-1.3-2.1">Contextual Access Token (CAT):</dt>
+          <dd style="margin-left: 1.5em" id="section-1.3-2.2">
+            <p id="section-1.3-2.2.1">An access token conforming to this specification.<a href="#section-1.3-2.2.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
-<dt id="section-1.2-2.3">Transaction:</dt>
-          <dd style="margin-left: 1.5em" id="section-1.2-2.4">
-            <p id="section-1.2-2.4.1">A unit of work, such as an AI agent task, for which the AS makes an
+<dt id="section-1.3-2.3">Transaction:</dt>
+          <dd style="margin-left: 1.5em" id="section-1.3-2.4">
+            <p id="section-1.3-2.4.1">A unit of work, such as an AI agent task, for which the AS makes an
 authorization decision and which may span requests to one or more
-resource servers.<a href="#section-1.2-2.4.1" class="pilcrow">¶</a></p>
+resource servers.<a href="#section-1.3-2.4.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
-<dt id="section-1.2-2.5">Internal Transaction Identifier (ITID):</dt>
-          <dd style="margin-left: 1.5em" id="section-1.2-2.6">
-            <p id="section-1.2-2.6.1">A value generated by the AS that uniquely identifies a transaction.
+<dt id="section-1.3-2.5">Internal Transaction Identifier (ITID):</dt>
+          <dd style="margin-left: 1.5em" id="section-1.3-2.6">
+            <p id="section-1.3-2.6.1">A value generated by the AS that uniquely identifies a transaction.
 The ITID is known only to the AS and is never disclosed to clients
-or resource servers.<a href="#section-1.2-2.6.1" class="pilcrow">¶</a></p>
+or resource servers.<a href="#section-1.3-2.6.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
-<dt id="section-1.2-2.7">Transaction Handle:</dt>
-          <dd style="margin-left: 1.5em" id="section-1.2-2.8">
-            <p id="section-1.2-2.8.1">An opaque value issued by the AS to a client, which the client uses
-to request additional Txn-ATs for the same transaction.<a href="#section-1.2-2.8.1" class="pilcrow">¶</a></p>
+<dt id="section-1.3-2.7">Transaction Handle:</dt>
+          <dd style="margin-left: 1.5em" id="section-1.3-2.8">
+            <p id="section-1.3-2.8.1">An opaque value issued by the AS to a client, which the client uses
+to request additional CATs for the same transaction.<a href="#section-1.3-2.8.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
-<dt id="section-1.2-2.9">Transaction Context:</dt>
-          <dd style="margin-left: 1.5em" id="section-1.2-2.10">
-            <p id="section-1.2-2.10.1">Context about a transaction that the AS asserts in a Txn-AT, after
-evaluating policy and the request context.<a href="#section-1.2-2.10.1" class="pilcrow">¶</a></p>
+<dt id="section-1.3-2.9">Transaction Context:</dt>
+          <dd style="margin-left: 1.5em" id="section-1.3-2.10">
+            <p id="section-1.3-2.10.1">The content of the transaction authorization details object
+(<a href="#txn-details" class="auto internal xref">Section 3.4</a>) that the AS grants in a CAT, after evaluating
+the request against policy.<a href="#section-1.3-2.10.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
@@ -1459,55 +1680,60 @@ evaluating policy and the request context.<a href="#section-1.2-2.10.1" class="p
       <h2 id="name-overview">
 <a href="#section-2" class="section-number selfRef">2. </a><a href="#name-overview" class="section-name selfRef">Overview</a>
       </h2>
-<span id="name-transactional-access-token-"></span><figure id="figure-1">
+<span id="name-contextual-access-token-flo"></span><figure id="figure-1">
         <div class="alignLeft art-ascii-art art-text artwork" id="section-2-1.1">
 <pre>
 +--------+  (1) Token Request             +---------------+
-|        |  (resource=RS1, grant, ...)    |               |
+|        |  (resource=RS1, grant,         |               |
+|        |   authorization_details)       |               |
 |        |-------------------------------&gt;|               |
-|        |  (2) Txn-AT (aud=RS1, txn=T1)  | Authorization |
+|        |  (2) CAT (aud=RS1, txn=T1)     | Authorization |
 |        |      + txn_handle              |    Server     |
 |        |&lt;-------------------------------|  (policy on   |
 | Client |  (3) Token Request             | every request)|
 |        |  (resource=RS2, txn_handle)    |               |
 |        |-------------------------------&gt;|               |
-|        |  (4) Txn-AT (aud=RS2, txn=T2)  |               |
+|        |  (4) CAT (aud=RS2, txn=T2)     |               |
 |        |&lt;-------------------------------|               |
 |        |                                +---------------+
-|        |  (5) Txn-AT (aud=RS1) +-----+   (7) Txn-Token
+|        |  (5) CAT (aud=RS1)    +-----+   (7) Txn-Token
 |        |----------------------&gt;| RS1 |---&gt; (txn=T1) ---&gt; internal
-|        |  (6) Txn-AT (aud=RS2) +-----+                  workloads
+|        |  (6) CAT (aud=RS2)    +-----+                  workloads
 |        |----------------------&gt;| RS2 |
 +--------+                       +-----+
 </pre>
 </div>
 <figcaption><a href="#figure-1" class="selfRef">Figure 1</a>:
-<a href="#name-transactional-access-token-" class="selfRef">Transactional Access Token Flow</a>
+<a href="#name-contextual-access-token-flo" class="selfRef">Contextual Access Token Flow</a>
         </figcaption></figure>
 <ol start="1" type="1" class="normal type-1" id="section-2-2">
 <li id="section-2-2.1">
-          <p id="section-2-2.1.1">The client requests a Txn-AT for resource server RS1 using a
-supported grant (<a href="#grants" class="auto internal xref">Section 4.1</a>).<a href="#section-2-2.1.1" class="pilcrow">¶</a></p>
+          <p id="section-2-2.1.1">The client requests a CAT for resource server RS1 using a
+supported grant (<a href="#grants" class="auto internal xref">Section 4.1</a>). The request describes the
+transaction in an <code>authorization_details</code> parameter
+(<a href="#txn-details" class="auto internal xref">Section 3.4</a>).<a href="#section-2-2.1.1" class="pilcrow">¶</a></p>
 </li>
         <li id="section-2-2.2">
-          <p id="section-2-2.2.1">The AS evaluates policy and issues a Txn-AT audienced to RS1. The Txn-AT
-carries a <code>txn</code> value derived for RS1. The AS also returns a
+          <p id="section-2-2.2.1">The AS evaluates the request against policy and issues a CAT
+audienced to RS1. The CAT carries the granted, and possibly
+enriched, transaction context in its <code>authorization_details</code>
+claim, and a <code>txn</code> value derived for RS1. The AS also returns a
 transaction handle.<a href="#section-2-2.2.1" class="pilcrow">¶</a></p>
 </li>
         <li id="section-2-2.3">
-          <p id="section-2-2.3.1">For the same transaction, the client requests a Txn-AT for RS2 and
+          <p id="section-2-2.3.1">For the same transaction, the client requests a CAT for RS2 and
 presents the transaction handle.<a href="#section-2-2.3.1" class="pilcrow">¶</a></p>
 </li>
         <li id="section-2-2.4">
-          <p id="section-2-2.4.1">The AS evaluates policy again and issues a Txn-AT audienced to RS2,
+          <p id="section-2-2.4.1">The AS evaluates policy again and issues a CAT audienced to RS2,
 with a different <code>txn</code> value that cannot be correlated with the
 value for RS1.<a href="#section-2-2.4.1" class="pilcrow">¶</a></p>
 </li>
         <li id="section-2-2.5">
-          <p id="section-2-2.5.1">and 6. The client presents each Txn-AT to its resource server.<a href="#section-2-2.5.1" class="pilcrow">¶</a></p>
+          <p id="section-2-2.5.1">and 6. The client presents each CAT to its resource server.<a href="#section-2-2.5.1" class="pilcrow">¶</a></p>
 </li>
         <li id="section-2-2.6">
-          <p id="section-2-2.6.1">A resource server <span class="bcp14">MAY</span> exchange the Txn-AT for a Txn-Token within its
+          <p id="section-2-2.6.1">A resource server <span class="bcp14">MAY</span> exchange the CAT for a Txn-Token within its
 own trust domain (<a href="#txn-token-interop" class="auto internal xref">Section 6</a>).<a href="#section-2-2.6.1" class="pilcrow">¶</a></p>
 </li>
       </ol>
@@ -1518,21 +1744,23 @@ own trust domain (<a href="#txn-token-interop" class="auto internal xref">Sectio
       <h2 id="name-token-format">
 <a href="#section-3" class="section-number selfRef">3. </a><a href="#name-token-format" class="section-name selfRef">Token Format</a>
       </h2>
-<p id="section-3-1">A Txn-AT is a JWT <span>[<a href="#RFC7519" class="cite xref">RFC7519</a>]</span> that conforms to <span>[<a href="#RFC9068" class="cite xref">RFC9068</a>]</span>, except as
+<p id="section-3-1">A CAT is a JWT <span>[<a href="#RFC7519" class="cite xref">RFC7519</a>]</span> that conforms to <span>[<a href="#RFC9068" class="cite xref">RFC9068</a>]</span>, except as
 modified by this section.<a href="#section-3-1" class="pilcrow">¶</a></p>
 <div id="jose-header">
 <section id="section-3.1">
         <h3 id="name-jose-header">
 <a href="#section-3.1" class="section-number selfRef">3.1. </a><a href="#name-jose-header" class="section-name selfRef">JOSE Header</a>
         </h3>
-<p id="section-3.1-1">Txn-ATs <span class="bcp14">MUST</span> include the <code>typ</code> header parameter with the value
-<code>txnat+jwt</code>. This deviates from <span><a href="https://rfc-editor.org/rfc/rfc9068#section-2.1" class="relref">Section 2.1</a> of [<a href="#RFC9068" class="cite xref">RFC9068</a>]</span>, which
+<p id="section-3.1-1">CATs <span class="bcp14">MUST</span> include the <code>typ</code> header parameter with the value
+<code>cat+jwt</code>. This deviates from <span><a href="https://rfc-editor.org/rfc/rfc9068#section-2.1" class="relref">Section 2.1</a> of [<a href="#RFC9068" class="cite xref">RFC9068</a>]</span>, which
 requires <code>at+jwt</code>. The distinct type is intentional: it causes
 resource servers that do not implement this specification to reject
-Txn-ATs, rather than accept them as ordinary access tokens and ignore
-their transactional semantics. It also prevents confusion between
-Txn-ATs, ordinary JWT access tokens, and Txn-Tokens
-(<a href="#token-confusion" class="auto internal xref">Section 7.1</a>).<a href="#section-3.1-1" class="pilcrow">¶</a></p>
+CATs, rather than accept them as ordinary access tokens and ignore
+their transaction context. It also prevents confusion between
+CATs, ordinary JWT access tokens, and Txn-Tokens
+(<a href="#token-confusion" class="auto internal xref">Section 7.1</a>). Whether this benefit outweighs the ability to
+reuse existing RAR deployments unchanged is an open question
+(<a href="#open-issues" class="auto internal xref">Appendix C</a>).<a href="#section-3.1-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="claims">
@@ -1540,13 +1768,13 @@ Txn-ATs, ordinary JWT access tokens, and Txn-Tokens
         <h3 id="name-claims">
 <a href="#section-3.2" class="section-number selfRef">3.2. </a><a href="#name-claims" class="section-name selfRef">Claims</a>
         </h3>
-<p id="section-3.2-1">The following claims are used in Txn-ATs. Claims not listed here <span class="bcp14">MAY</span> be
+<p id="section-3.2-1">The following claims are used in CATs. Claims not listed here <span class="bcp14">MAY</span> be
 included as permitted by <span>[<a href="#RFC9068" class="cite xref">RFC9068</a>]</span>, subject to
 <a href="#privacy-considerations" class="auto internal xref">Section 8</a>.<a href="#section-3.2-1" class="pilcrow">¶</a></p>
-<span id="name-txn-at-claims"></span><table class="center" id="table-1">
+<span id="name-cat-claims"></span><table class="center" id="table-2">
           <caption>
-<a href="#table-1" class="selfRef">Table 1</a>:
-<a href="#name-txn-at-claims" class="selfRef">Txn-AT Claims</a>
+<a href="#table-2" class="selfRef">Table 2</a>:
+<a href="#name-cat-claims" class="selfRef">CAT Claims</a>
           </caption>
 <thead>
             <tr>
@@ -1608,7 +1836,7 @@ included as permitted by <span>[<a href="#RFC9068" class="cite xref">RFC9068</a>
               <td class="text-left" rowspan="1" colspan="1">
                 <span class="bcp14">REQUIRED</span>
 </td>
-              <td class="text-left" rowspan="1" colspan="1">See <a href="#lifetime" class="auto internal xref">Section 3.5</a>.</td>
+              <td class="text-left" rowspan="1" colspan="1">See <a href="#lifetime" class="auto internal xref">Section 3.6</a>.</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">
@@ -1630,21 +1858,12 @@ included as permitted by <span>[<a href="#RFC9068" class="cite xref">RFC9068</a>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">
-                <code>tctx</code>
+                <code>authorization_details</code>
 </td>
               <td class="text-left" rowspan="1" colspan="1">
-                <span class="bcp14">RECOMMENDED</span>
+                <span class="bcp14">REQUIRED</span>
 </td>
-              <td class="text-left" rowspan="1" colspan="1">Transaction context asserted by the AS, with semantics as defined in <span>[<a href="#TXN-TOKENS" class="cite xref">TXN-TOKENS</a>]</span>. See <a href="#context" class="auto internal xref">Section 3.4</a>.</td>
-            </tr>
-            <tr>
-              <td class="text-left" rowspan="1" colspan="1">
-                <code>rctx</code>
-</td>
-              <td class="text-left" rowspan="1" colspan="1">
-                <span class="bcp14">OPTIONAL</span>
-</td>
-              <td class="text-left" rowspan="1" colspan="1">Requester context asserted by the AS, with semantics as defined in <span>[<a href="#TXN-TOKENS" class="cite xref">TXN-TOKENS</a>]</span>. See <a href="#context" class="auto internal xref">Section 3.4</a>.</td>
+              <td class="text-left" rowspan="1" colspan="1">Granted authorization details, as defined in <span><a href="https://rfc-editor.org/rfc/rfc9396#section-9" class="relref">Section 9</a> of [<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>. <span class="bcp14">MUST</span> contain exactly one transaction authorization details object (<a href="#txn-details" class="auto internal xref">Section 3.4</a>) and <span class="bcp14">MAY</span> contain objects of other types. See <a href="#context" class="auto internal xref">Section 3.5</a>.</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">
@@ -1657,20 +1876,11 @@ included as permitted by <span>[<a href="#RFC9068" class="cite xref">RFC9068</a>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">
-                <code>authorization_details</code>
-</td>
-              <td class="text-left" rowspan="1" colspan="1">
-                <span class="bcp14">OPTIONAL</span>
-</td>
-              <td class="text-left" rowspan="1" colspan="1">Granted authorization details, as defined in <span>[<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>.</td>
-            </tr>
-            <tr>
-              <td class="text-left" rowspan="1" colspan="1">
                 <code>act</code>
 </td>
               <td class="text-left" rowspan="1" colspan="1">CONDITIONAL</td>
               <td class="text-left" rowspan="1" colspan="1">
-                <span class="bcp14">REQUIRED</span> when the Txn-AT is issued via token exchange with an actor token, as defined in <span>[<a href="#RFC8693" class="cite xref">RFC8693</a>]</span>.</td>
+                <span class="bcp14">REQUIRED</span> when the CAT is issued via token exchange with an actor token, as defined in <span>[<a href="#RFC8693" class="cite xref">RFC8693</a>]</span>.</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">
@@ -1678,10 +1888,15 @@ included as permitted by <span>[<a href="#RFC9068" class="cite xref">RFC9068</a>
 </td>
               <td class="text-left" rowspan="1" colspan="1">CONDITIONAL</td>
               <td class="text-left" rowspan="1" colspan="1">
-                <span class="bcp14">REQUIRED</span> when the Txn-AT is sender-constrained.</td>
+                <span class="bcp14">REQUIRED</span> when the CAT is sender-constrained.</td>
             </tr>
           </tbody>
         </table>
+<p id="section-3.2-3">CATs do not use the <code>tctx</code> and <code>rctx</code> claims defined in
+<span>[<a href="#TXN-TOKENS" class="cite xref">TXN-TOKENS</a>]</span>. The transaction context that those claims carry in a
+Txn-Token is carried in a CAT by the transaction authorization
+details object. <a href="#txn-token-interop" class="auto internal xref">Section 6</a> describes how a Transaction
+Token Service maps one to the other.<a href="#section-3.2-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="txn-generation">
@@ -1691,10 +1906,10 @@ included as permitted by <span>[<a href="#RFC9068" class="cite xref">RFC9068</a>
         </h3>
 <p id="section-3.3-1">When the AS begins a new transaction, it <span class="bcp14">MUST</span> generate an ITID with at
 least 128 bits of entropy.<a href="#section-3.3-1" class="pilcrow">¶</a></p>
-<p id="section-3.3-2">The <code>txn</code> value in each Txn-AT <span class="bcp14">MUST</span> satisfy the following requirements:<a href="#section-3.3-2" class="pilcrow">¶</a></p>
+<p id="section-3.3-2">The <code>txn</code> value in each CAT <span class="bcp14">MUST</span> satisfy the following requirements:<a href="#section-3.3-2" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-3.3-3.1">
-            <p id="section-3.3-3.1.1">It <span class="bcp14">MUST</span> be the same for all Txn-ATs issued for the same transaction and
+            <p id="section-3.3-3.1.1">It <span class="bcp14">MUST</span> be the same for all CATs issued for the same transaction and
 the same audience.<a href="#section-3.3-3.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-3.3-3.2">
@@ -1713,82 +1928,127 @@ transaction.<a href="#section-3.3-3.3.1" class="pilcrow">¶</a></p>
 <p id="section-3.3-4">Any method satisfying the requirements above is acceptable, such as a
 random value per audience with a mapping table stored at the AS. For
 one possible construction using keyed derivation, see
-<a href="#itid-generation" class="auto internal xref">Section 7.6</a>.<a href="#section-3.3-4" class="pilcrow">¶</a></p>
+<a href="#itid-generation" class="auto internal xref">Section 7.7</a>.<a href="#section-3.3-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="txn-details">
+<section id="section-3.4">
+        <h3 id="name-transaction-authorization-d">
+<a href="#section-3.4" class="section-number selfRef">3.4. </a><a href="#name-transaction-authorization-d" class="section-name selfRef">Transaction Authorization Details Type</a>
+        </h3>
+<p id="section-3.4-1">This document defines an authorization details type, as specified in
+<span><a href="https://rfc-editor.org/rfc/rfc9396#section-2" class="relref">Section 2</a> of [<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>, that describes a transaction. The <code>type</code>
+field of a transaction authorization details object has the value
+<code>transaction</code>.<a href="#section-3.4-1" class="pilcrow">¶</a></p>
+<ul class="normal ulEmpty">
+<li class="normal ulEmpty" id="section-3.4-2.1">
+            <p id="section-3.4-2.1.1">Note: the type identifier and the set of fields defined below are
+provisional. See <a href="#open-issues" class="auto internal xref">Appendix C</a>.<a href="#section-3.4-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-3.4-3">In addition to <code>type</code>, a transaction authorization details object <span class="bcp14">MAY</span>
+contain the following fields:<a href="#section-3.4-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3.4-4.1">
+            <p id="section-3.4-4.1.1">the common data fields <code>locations</code>, <code>actions</code>, <code>datatypes</code>,
+<code>identifier</code>, and <code>privileges</code>, with the semantics defined in
+<span><a href="https://rfc-editor.org/rfc/rfc9396#section-2.2" class="relref">Section 2.2</a> of [<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>. If <code>locations</code> is present in a CAT,
+every value <span class="bcp14">MUST</span> identify the resource server named by <code>aud</code>;<a href="#section-3.4-4.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.4-4.2">
+            <p id="section-3.4-4.2.1"><code>requester</code>: a JSON object containing context about the requesting
+client and the circumstances of the request, as observed by the
+AS, for example the client authentication method used. Clients
+<span class="bcp14">MUST NOT</span> include this field in a request; the AS adds it by
+enrichment (<a href="#context" class="auto internal xref">Section 3.5</a>). The AS <span class="bcp14">SHOULD</span> use the member names
+defined for the <code>rctx</code> claim in <span>[<a href="#TXN-TOKENS" class="cite xref">TXN-TOKENS</a>]</span> where they apply;
+and<a href="#section-3.4-4.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.4-4.3">
+            <p id="section-3.4-4.3.1">any other field defined by the deployment or by a profile of this
+document, such as a task name, a purpose, a time period, or
+evidence that a human approved the transaction.<a href="#section-3.4-4.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-3.4-5">The fields of a transaction authorization details object other than
+<code>type</code> are determined by the AS. The resource server <span class="bcp14">MUST NOT</span> treat
+the presence of a field as evidence of anything other than that the
+AS granted it.<a href="#section-3.4-5" class="pilcrow">¶</a></p>
+<p id="section-3.4-6">An AS that supports CATs <span class="bcp14">MUST</span> list <code>transaction</code> in the
+<code>authorization_details_types_supported</code> metadata parameter
+(<span><a href="https://rfc-editor.org/rfc/rfc9396#section-10" class="relref">Section 10</a> of [<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>).<a href="#section-3.4-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="context">
-<section id="section-3.4">
+<section id="section-3.5">
         <h3 id="name-transaction-context">
-<a href="#section-3.4" class="section-number selfRef">3.4. </a><a href="#name-transaction-context" class="section-name selfRef">Transaction Context</a>
+<a href="#section-3.5" class="section-number selfRef">3.5. </a><a href="#name-transaction-context" class="section-name selfRef">Transaction Context</a>
         </h3>
-<p id="section-3.4-1">The AS alone determines the values of <code>tctx</code> and <code>rctx</code>, based on
-policy and the request context.<a href="#section-3.4-1" class="pilcrow">¶</a></p>
-<p id="section-3.4-2">The AS <span class="bcp14">MUST NOT</span> copy client-supplied values into <code>tctx</code> or <code>rctx</code>
-without first evaluating them against policy.<a href="#section-3.4-2" class="pilcrow">¶</a></p>
-<p id="section-3.4-3">If the AS supports <span>[<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>, it <span class="bcp14">MAY</span> use <code>authorization_details</code>
-from the request as an input to policy. The AS <span class="bcp14">MUST NOT</span> copy
-<code>authorization_details</code> into <code>tctx</code> unless it has evaluated them
-against policy.<a href="#section-3.4-3" class="pilcrow">¶</a></p>
-<p id="section-3.4-4">If both <code>authorization_details</code> and <code>tctx</code> appear in a Txn-AT:<a href="#section-3.4-4" class="pilcrow">¶</a></p>
+<p id="section-3.5-1">Clients describe the transaction they intend to perform by including a
+transaction authorization details object in the <code>authorization_details</code>
+request parameter (<a href="#request-parameters" class="auto internal xref">Section 4.3</a>). The AS evaluates the
+requested object against policy, as it would any authorization details
+request, and conveys the result in the <code>authorization_details</code> claim of
+the CAT.<a href="#section-3.5-1" class="pilcrow">¶</a></p>
+<p id="section-3.5-2">The AS <span class="bcp14">MAY</span> grant less than was requested, as described in
+<span><a href="https://rfc-editor.org/rfc/rfc9396#section-7" class="relref">Section 7</a> of [<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>. The AS <span class="bcp14">MAY</span> also enrich the granted object
+with information the client did not supply, as described in
+<span><a href="https://rfc-editor.org/rfc/rfc9396#section-7.1" class="relref">Section 7.1</a> of [<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>. Enrichment is how the AS asserts context
+that only it can know or has verified, such as:<a href="#section-3.5-2" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-3.4-5.1">
-            <p id="section-3.4-5.1.1"><code>authorization_details</code> represents what was granted; and<a href="#section-3.4-5.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-3.5-3.1">
+            <p id="section-3.5-3.1.1">the authenticated subject's properties, such as authentication
+time, method, and assurance level;<a href="#section-3.5-3.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-3.4-5.2">
-            <p id="section-3.4-5.2.1"><code>tctx</code> represents the context the AS asserts about the transaction.<a href="#section-3.4-5.2.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-3.5-3.2">
+            <p id="section-3.5-3.2.1">the client's registration metadata and authentication method, and
+any client or workload attestation, conveyed in the <code>requester</code>
+field;<a href="#section-3.5-3.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.5-3.3">
+            <p id="section-3.5-3.3.1">claims in a subject token or actor token, in token exchange flows;<a href="#section-3.5-3.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.5-3.4">
+            <p id="section-3.5-3.4.1">properties of the request environment that the AS observes, such as
+the source network address; and<a href="#section-3.5-3.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.5-3.5">
+            <p id="section-3.5-3.5.1">the results of policy evaluation, such as limits that policy placed
+on the transaction.<a href="#section-3.5-3.5.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-3.4-6">Inputs the AS <span class="bcp14">MAY</span> use when determining transaction context include:<a href="#section-3.4-6" class="pilcrow">¶</a></p>
-<ul class="normal">
-<li class="normal" id="section-3.4-7.1">
-            <p id="section-3.4-7.1.1">the authenticated subject and the properties of that authentication,
-such as authentication time, method, and assurance level;<a href="#section-3.4-7.1.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-3.4-7.2">
-            <p id="section-3.4-7.2.1">the client's registration metadata and authentication method, and
-any client or workload attestation;<a href="#section-3.4-7.2.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-3.4-7.3">
-            <p id="section-3.4-7.3.1">claims in a subject token or actor token, in token exchange flows;<a href="#section-3.4-7.3.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-3.4-7.4">
-            <p id="section-3.4-7.4.1">the resource indicator (<span>[<a href="#RFC8707" class="cite xref">RFC8707</a>]</span>), <code>scope</code>, and
-<code>authorization_details</code> in the request;<a href="#section-3.4-7.4.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-3.4-7.5">
-            <p id="section-3.4-7.5.1">the Txn-Token request context parameters defined in <span>[<a href="#TXN-TOKENS" class="cite xref">TXN-TOKENS</a>]</span>;<a href="#section-3.4-7.5.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-3.4-7.6">
-            <p id="section-3.4-7.6.1">properties of the request environment that the AS observes, such as
-the source network address; and<a href="#section-3.4-7.6.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-3.4-7.7">
-            <p id="section-3.4-7.7.1">the results of policy evaluation for the transaction.<a href="#section-3.4-7.7.1" class="pilcrow">¶</a></p>
-</li>
-        </ul>
-<p id="section-3.4-8">The AS <span class="bcp14">SHOULD</span> include in <code>tctx</code> and <code>rctx</code> only the context that the
-audience resource server needs (<a href="#privacy-considerations" class="auto internal xref">Section 8</a>).<a href="#section-3.4-8" class="pilcrow">¶</a></p>
+<p id="section-3.5-4">The AS <span class="bcp14">MUST NOT</span> include a client-supplied field in the granted object
+without first evaluating it against policy. Fields the AS does not
+understand or cannot evaluate <span class="bcp14">MUST</span> be omitted or the request rejected.<a href="#section-3.5-4" class="pilcrow">¶</a></p>
+<p id="section-3.5-5">A transaction authorization details object in a CAT therefore
+represents, in a single structure, both what the client was granted
+and what the AS asserts about the transaction. The resource server
+relies on it being granted by the AS (<a href="#context-integrity" class="auto internal xref">Section 7.6</a>).<a href="#section-3.5-5" class="pilcrow">¶</a></p>
+<p id="section-3.5-6">The AS <span class="bcp14">SHOULD</span> include in the granted object only the context that the
+audience resource server needs (<a href="#privacy-considerations" class="auto internal xref">Section 8</a>). Where a
+transaction spans several resource servers, the AS <span class="bcp14">MAY</span> grant a
+different transaction authorization details object to each.<a href="#section-3.5-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="lifetime">
-<section id="section-3.5">
+<section id="section-3.6">
         <h3 id="name-token-lifetime">
-<a href="#section-3.5" class="section-number selfRef">3.5. </a><a href="#name-token-lifetime" class="section-name selfRef">Token Lifetime</a>
+<a href="#section-3.6" class="section-number selfRef">3.6. </a><a href="#name-token-lifetime" class="section-name selfRef">Token Lifetime</a>
         </h3>
-<p id="section-3.5-1">Txn-ATs are intended to be valid for about as long as a single
-transaction.<a href="#section-3.5-1" class="pilcrow">¶</a></p>
+<p id="section-3.6-1">CATs are intended to be valid for about as long as a single
+transaction.<a href="#section-3.6-1" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-3.5-2.1">
-            <p id="section-3.5-2.1.1">The difference between <code>exp</code> and <code>iat</code> <span class="bcp14">SHOULD NOT</span> exceed 300
-seconds.<a href="#section-3.5-2.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-3.6-2.1">
+            <p id="section-3.6-2.1.1">The difference between <code>exp</code> and <code>iat</code> <span class="bcp14">SHOULD NOT</span> exceed 300
+seconds.<a href="#section-3.6-2.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-3.5-2.2">
-            <p id="section-3.5-2.2.1">The AS <span class="bcp14">SHOULD</span> choose the shortest lifetime compatible with the
-expected duration of the transaction.<a href="#section-3.5-2.2.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-3.6-2.2">
+            <p id="section-3.6-2.2.1">The AS <span class="bcp14">SHOULD</span> choose the shortest lifetime compatible with the
+expected duration of the transaction.<a href="#section-3.6-2.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-3.5-2.3">
-            <p id="section-3.5-2.3.1">The AS <span class="bcp14">MUST NOT</span> issue a Txn-AT whose <code>exp</code> is later than the expiry of
-the associated transaction handle, if one exists.<a href="#section-3.5-2.3.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-3.6-2.3">
+            <p id="section-3.6-2.3.1">The AS <span class="bcp14">MUST NOT</span> issue a CAT whose <code>exp</code> is later than the expiry of
+the associated transaction handle, if one exists.<a href="#section-3.6-2.3.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
@@ -1805,7 +2065,7 @@ the associated transaction handle, if one exists.<a href="#section-3.5-2.3.1" cl
         <h3 id="name-supported-grants">
 <a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-supported-grants" class="section-name selfRef">Supported Grants</a>
         </h3>
-<p id="section-4.1-1">Txn-ATs <span class="bcp14">MUST</span> be issued only at the token endpoint, using one of the
+<p id="section-4.1-1">CATs <span class="bcp14">MUST</span> be issued only at the token endpoint, using one of the
 following grants:<a href="#section-4.1-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-4.1-2.1">
@@ -1818,26 +2078,27 @@ following grants:<a href="#section-4.1-1" class="pilcrow">¶</a></p>
             <p id="section-4.1-2.3.1">the client credentials grant (<span><a href="https://rfc-editor.org/rfc/rfc6749#section-4.4" class="relref">Section 4.4</a> of [<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>).<a href="#section-4.1-2.3.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-4.1-3">The AS <span class="bcp14">MUST NOT</span> issue Txn-ATs directly from the authorization code grant.
+<p id="section-4.1-3">The AS <span class="bcp14">MUST NOT</span> issue CATs directly from the authorization code grant.
 Requiring user interaction such as consent or credential entry for
 every transaction is unrealistic and would disrupt the user experience.
 Instead, the authorization code grant <span class="bcp14">MAY</span> be used once to obtain user
 consent and a refresh token, which the client then uses to request
-Txn-ATs without further user involvement.<a href="#section-4.1-3" class="pilcrow">¶</a></p>
+CATs without further user involvement. The consent obtained in that
+step bounds the transactions the client can later request
+(<a href="#durable-consent" class="auto internal xref">Section 7.4</a>).<a href="#section-4.1-3" class="pilcrow">¶</a></p>
 <p id="section-4.1-4">The token exchange grant is used when the client holds a source token,
 for example a token representing the user as the subject and the
-client (such as an AI agent) as the actor. In this case the request
-resembles a Txn-Token request as defined in <span>[<a href="#TXN-TOKENS" class="cite xref">TXN-TOKENS</a>]</span>.<a href="#section-4.1-4" class="pilcrow">¶</a></p>
+client (such as an AI agent) as the actor.<a href="#section-4.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="requesting-a-txn-at">
+<div id="requesting-a-cat">
 <section id="section-4.2">
-        <h3 id="name-requesting-a-txn-at">
-<a href="#section-4.2" class="section-number selfRef">4.2. </a><a href="#name-requesting-a-txn-at" class="section-name selfRef">Requesting a Txn-AT</a>
+        <h3 id="name-requesting-a-cat">
+<a href="#section-4.2" class="section-number selfRef">4.2. </a><a href="#name-requesting-a-cat" class="section-name selfRef">Requesting a CAT</a>
         </h3>
-<p id="section-4.2-1">To request a Txn-AT, the client includes the <code>requested_token_type</code>
+<p id="section-4.2-1">To request a CAT, the client includes the <code>requested_token_type</code>
 parameter with the value
-<code>urn:ietf:params:oauth:token-type:txn_access_token</code>.<a href="#section-4.2-1" class="pilcrow">¶</a></p>
+<code>urn:ietf:params:oauth:token-type:contextual_access_token</code>.<a href="#section-4.2-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-4.2-2.1">
             <p id="section-4.2-2.1.1">With the token exchange grant, this parameter is used as defined in
@@ -1849,8 +2110,8 @@ client credentials grants, where it has the same meaning.<a href="#section-4.2-2
 </li>
         </ul>
 <p id="section-4.2-3">If the client's registration metadata includes
-<code>transactional_access_tokens_required</code> with the value <code>true</code>
-(<a href="#client-metadata" class="auto internal xref">Section 10.6</a>), the AS <span class="bcp14">MUST</span> issue only Txn-ATs to that client,
+<code>contextual_access_tokens_required</code> with the value <code>true</code>
+(<a href="#client-metadata" class="auto internal xref">Section 10.6</a>), the AS <span class="bcp14">MUST</span> issue only CATs to that client,
 whether or not <code>requested_token_type</code> is present.<a href="#section-4.2-3" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -1859,47 +2120,55 @@ whether or not <code>requested_token_type</code> is present.<a href="#section-4.
         <h3 id="name-request-parameters">
 <a href="#section-4.3" class="section-number selfRef">4.3. </a><a href="#name-request-parameters" class="section-name selfRef">Request Parameters</a>
         </h3>
-<p id="section-4.3-1">The following parameters apply to Txn-AT requests:<a href="#section-4.3-1" class="pilcrow">¶</a></p>
+<p id="section-4.3-1">The following parameters apply to CAT requests:<a href="#section-4.3-1" class="pilcrow">¶</a></p>
 <span class="break"></span><dl class="dlParallel" id="section-4.3-2">
           <dt id="section-4.3-2.1">resource:</dt>
           <dd style="margin-left: 1.5em" id="section-4.3-2.2">
             <p id="section-4.3-2.2.1"><span class="bcp14">REQUIRED</span>. Exactly one resource indicator, as defined in <span>[<a href="#RFC8707" class="cite xref">RFC8707</a>]</span>,
-identifying the resource server the Txn-AT is for. If the request
+identifying the resource server the CAT is for. If the request
 contains zero or more than one <code>resource</code> value, the AS <span class="bcp14">MUST</span> reject
 it with the <code>invalid_target</code> error. In token exchange requests, the
 client <span class="bcp14">SHOULD NOT</span> use the <code>audience</code> parameter. If it does use it,
 the resulting audience <span class="bcp14">MUST</span> resolve to a single resource server.<a href="#section-4.3-2.2.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
-<dt id="section-4.3-2.3">txn_handle:</dt>
+<dt id="section-4.3-2.3">authorization_details:</dt>
           <dd style="margin-left: 1.5em" id="section-4.3-2.4">
-            <p id="section-4.3-2.4.1"><span class="bcp14">OPTIONAL</span>. A transaction handle previously issued to this client
-(<a href="#txn-handle" class="auto internal xref">Section 4.5</a>). If present, the request is for an additional Txn-AT
-in the existing transaction. If absent, the AS begins a new
-transaction.<a href="#section-4.3-2.4.1" class="pilcrow">¶</a></p>
+            <p id="section-4.3-2.4.1">As defined in <span><a href="https://rfc-editor.org/rfc/rfc9396#section-6" class="relref">Section 6</a> of [<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>. <span class="bcp14">REQUIRED</span> when the request
+begins a new transaction, in which case it <span class="bcp14">MUST</span> contain exactly one
+transaction authorization details object (<a href="#txn-details" class="auto internal xref">Section 3.4</a>) and <span class="bcp14">MAY</span>
+contain objects of other types. <span class="bcp14">OPTIONAL</span> when the request includes
+a <code>txn_handle</code>; if absent, the AS uses the transaction context
+established when the transaction began, adjusted for the new
+audience (<a href="#context" class="auto internal xref">Section 3.5</a>). If present, the transaction object <span class="bcp14">MUST</span> be
+consistent with the existing transaction, as determined by the AS.<a href="#section-4.3-2.4.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
-<dt id="section-4.3-2.5">scope, authorization_details:</dt>
+<dt id="section-4.3-2.5">txn_handle:</dt>
           <dd style="margin-left: 1.5em" id="section-4.3-2.6">
-            <p id="section-4.3-2.6.1"><span class="bcp14">OPTIONAL</span>. As defined in <span>[<a href="#RFC6749" class="cite xref">RFC6749</a>]</span> and <span>[<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>. These are
-inputs to policy only (<a href="#context" class="auto internal xref">Section 3.4</a>).<a href="#section-4.3-2.6.1" class="pilcrow">¶</a></p>
+            <p id="section-4.3-2.6.1"><span class="bcp14">OPTIONAL</span>. A transaction handle previously issued to this client
+(<a href="#txn-handle" class="auto internal xref">Section 4.5</a>). If present, the request is for an additional CAT
+in the existing transaction. If absent, the AS begins a new
+transaction.<a href="#section-4.3-2.6.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
-<dt id="section-4.3-2.7">Txn-Token request context parameters:</dt>
+<dt id="section-4.3-2.7">scope:</dt>
           <dd style="margin-left: 1.5em" id="section-4.3-2.8">
-            <p id="section-4.3-2.8.1"><span class="bcp14">OPTIONAL</span>. Clients <span class="bcp14">MAY</span> include the request context and request
-details parameters defined in <span>[<a href="#TXN-TOKENS" class="cite xref">TXN-TOKENS</a>]</span>. These are inputs to
-policy only. The AS <span class="bcp14">MUST NOT</span> copy them into <code>tctx</code> or <code>rctx</code> without
-evaluation.<a href="#section-4.3-2.8.1" class="pilcrow">¶</a></p>
+            <p id="section-4.3-2.8.1"><span class="bcp14">OPTIONAL</span>. As defined in <span>[<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>.<a href="#section-4.3-2.8.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.3-2.9">Extension parameters:</dt>
           <dd style="margin-left: 1.5em" id="section-4.3-2.10">
-            <p id="section-4.3-2.10.1">The AS <span class="bcp14">MAY</span> accept additional parameters as policy inputs, subject to
-the same rule.<a href="#section-4.3-2.10.1" class="pilcrow">¶</a></p>
+            <p id="section-4.3-2.10.1">The AS <span class="bcp14">MAY</span> accept additional parameters as inputs to policy. The AS
+<span class="bcp14">MUST NOT</span> copy their values into the granted transaction object
+without evaluation (<a href="#context" class="auto internal xref">Section 3.5</a>).<a href="#section-4.3-2.10.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
+<p id="section-4.3-3">Malformed or unsupported authorization details are rejected as
+specified in <span>[<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>, with the <code>invalid_authorization_details</code>
+error. A request that is well formed but denied by policy is rejected
+with <code>transaction_denied</code> (<a href="#errors" class="auto internal xref">Section 4.7</a>).<a href="#section-4.3-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="policy-evaluation">
@@ -1907,7 +2176,7 @@ the same rule.<a href="#section-4.3-2.10.1" class="pilcrow">¶</a></p>
         <h3 id="name-policy-evaluation">
 <a href="#section-4.4" class="section-number selfRef">4.4. </a><a href="#name-policy-evaluation" class="section-name selfRef">Policy Evaluation</a>
         </h3>
-<p id="section-4.4-1">The AS <span class="bcp14">MUST</span> evaluate policy for every Txn-AT request. The AS <span class="bcp14">MAY</span> deny a
+<p id="section-4.4-1">The AS <span class="bcp14">MUST</span> evaluate policy for every CAT request. The AS <span class="bcp14">MAY</span> deny a
 request even when the presented grant, credential, refresh token, or
 transaction handle is valid.<a href="#section-4.4-1" class="pilcrow">¶</a></p>
 <p id="section-4.4-2">When the request includes a transaction handle, the AS <span class="bcp14">MAY</span> enforce
@@ -1917,10 +2186,14 @@ transaction-level policy, for example:<a href="#section-4.4-2" class="pilcrow">�
             <p id="section-4.4-3.1.1">limiting the set of resource servers the transaction may access;<a href="#section-4.4-3.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.4-3.2">
-            <p id="section-4.4-3.2.1">limiting the number of Txn-ATs issued for the transaction; or<a href="#section-4.4-3.2.1" class="pilcrow">¶</a></p>
+            <p id="section-4.4-3.2.1">limiting the number of CATs issued for the transaction;<a href="#section-4.4-3.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.4-3.3">
-            <p id="section-4.4-3.3.1">limiting the transaction's total duration.<a href="#section-4.4-3.3.1" class="pilcrow">¶</a></p>
+            <p id="section-4.4-3.3.1">limiting the transaction's total duration; or<a href="#section-4.4-3.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.4-3.4">
+            <p id="section-4.4-3.4.1">rejecting a transaction object that is inconsistent with the
+transaction as it began.<a href="#section-4.4-3.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 <p id="section-4.4-4">If the AS denies a request on policy grounds, it <span class="bcp14">MUST</span> return the
@@ -1950,14 +2223,14 @@ requests, the AS <span class="bcp14">MUST</span> reject a handle if the subject 
 presented subject token differs from the transaction's subject;<a href="#section-4.5-2.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.5-2.4">
-            <p id="section-4.5-2.4.1"><span class="bcp14">SHOULD</span> be bound to the same key as the Txn-ATs, when Txn-ATs are
+            <p id="section-4.5-2.4.1"><span class="bcp14">SHOULD</span> be bound to the same key as the CATs, when CATs are
 sender-constrained;<a href="#section-4.5-2.4.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.5-2.5">
             <p id="section-4.5-2.5.1"><span class="bcp14">MUST</span> have an expiry set by the AS; and<a href="#section-4.5-2.5.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.5-2.6">
-            <p id="section-4.5-2.6.1"><span class="bcp14">MUST NOT</span> be included in any Txn-AT or otherwise disclosed to resource
+            <p id="section-4.5-2.6.1"><span class="bcp14">MUST NOT</span> be included in any CAT or otherwise disclosed to resource
 servers.<a href="#section-4.5-2.6.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
@@ -1967,15 +2240,15 @@ above, the AS <span class="bcp14">MUST</span> return the <code>invalid_txn_handl
 </div>
 <div id="token-response">
 <section id="section-4.6">
-        <h3 id="name-token-response">
-<a href="#section-4.6" class="section-number selfRef">4.6. </a><a href="#name-token-response" class="section-name selfRef">Token Response</a>
+        <h3 id="name-token-response-2">
+<a href="#section-4.6" class="section-number selfRef">4.6. </a><a href="#name-token-response-2" class="section-name selfRef">Token Response</a>
         </h3>
 <p id="section-4.6-1">A successful response follows <span><a href="https://rfc-editor.org/rfc/rfc6749#section-5.1" class="relref">Section 5.1</a> of [<a href="#RFC6749" class="cite xref">RFC6749</a>]</span> and, for
 token exchange, <span><a href="https://rfc-editor.org/rfc/rfc8693#section-2.2" class="relref">Section 2.2</a> of [<a href="#RFC8693" class="cite xref">RFC8693</a>]</span>, with these additions:<a href="#section-4.6-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-4.6-2.1">
             <p id="section-4.6-2.1.1">The <code>issued_token_type</code> parameter, if present, <span class="bcp14">MUST</span> be
-<code>urn:ietf:params:oauth:token-type:txn_access_token</code>.<a href="#section-4.6-2.1.1" class="pilcrow">¶</a></p>
+<code>urn:ietf:params:oauth:token-type:contextual_access_token</code>.<a href="#section-4.6-2.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.6-2.2">
             <p id="section-4.6-2.2.1">The <code>txn_handle</code> parameter <span class="bcp14">MUST</span> be present when a new transaction
@@ -1983,12 +2256,17 @@ was started. It <span class="bcp14">MAY</span> be present in responses for an ex
 transaction.<a href="#section-4.6-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.6-2.3">
-            <p id="section-4.6-2.3.1">In token exchange responses, the AS <span class="bcp14">MUST NOT</span> include a refresh
-token.<a href="#section-4.6-2.3.1" class="pilcrow">¶</a></p>
+            <p id="section-4.6-2.3.1">The AS <span class="bcp14">SHOULD</span> include the <code>authorization_details</code> response
+parameter, as described in <span><a href="https://rfc-editor.org/rfc/rfc9396#section-7" class="relref">Section 7</a> of [<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>, whenever the
+granted transaction object differs from the one requested.<a href="#section-4.6-2.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.6-2.4">
-            <p id="section-4.6-2.4.1">In refresh token grant responses, the AS <span class="bcp14">MAY</span> rotate the refresh
-token as described in <span>[<a href="#RFC9700" class="cite xref">RFC9700</a>]</span>.<a href="#section-4.6-2.4.1" class="pilcrow">¶</a></p>
+            <p id="section-4.6-2.4.1">In token exchange responses, the AS <span class="bcp14">MUST NOT</span> include a refresh
+token.<a href="#section-4.6-2.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.6-2.5">
+            <p id="section-4.6-2.5.1">In refresh token grant responses, the AS <span class="bcp14">MAY</span> rotate the refresh
+token as described in <span>[<a href="#RFC9700" class="cite xref">RFC9700</a>]</span>.<a href="#section-4.6-2.5.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
@@ -1998,9 +2276,9 @@ token as described in <span>[<a href="#RFC9700" class="cite xref">RFC9700</a>]</
         <h3 id="name-errors">
 <a href="#section-4.7" class="section-number selfRef">4.7. </a><a href="#name-errors" class="section-name selfRef">Errors</a>
         </h3>
-<p id="section-4.7-1">In addition to the errors defined in <span>[<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>, <span>[<a href="#RFC8693" class="cite xref">RFC8693</a>]</span>, and
-<span>[<a href="#RFC8707" class="cite xref">RFC8707</a>]</span>, this document defines the following token endpoint
-errors:<a href="#section-4.7-1" class="pilcrow">¶</a></p>
+<p id="section-4.7-1">In addition to the errors defined in <span>[<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>, <span>[<a href="#RFC8693" class="cite xref">RFC8693</a>]</span>,
+<span>[<a href="#RFC8707" class="cite xref">RFC8707</a>]</span>, and <span>[<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>, this document defines the following
+token endpoint errors:<a href="#section-4.7-1" class="pilcrow">¶</a></p>
 <span class="break"></span><dl class="dlParallel" id="section-4.7-2">
           <dt id="section-4.7-2.1">invalid_txn_handle:</dt>
           <dd style="margin-left: 1.5em" id="section-4.7-2.2">
@@ -2023,12 +2301,12 @@ client or subject.<a href="#section-4.7-2.2.1" class="pilcrow">¶</a></p>
       <h2 id="name-resource-server-processing">
 <a href="#section-5" class="section-number selfRef">5. </a><a href="#name-resource-server-processing" class="section-name selfRef">Resource Server Processing</a>
       </h2>
-<p id="section-5-1">A resource server that accepts Txn-ATs <span class="bcp14">MUST</span> validate them as specified in
+<p id="section-5-1">A resource server that accepts CATs <span class="bcp14">MUST</span> validate them as specified in
 <span><a href="https://rfc-editor.org/rfc/rfc9068#section-4" class="relref">Section 4</a> of [<a href="#RFC9068" class="cite xref">RFC9068</a>]</span>, with the following modifications:<a href="#section-5-1" class="pilcrow">¶</a></p>
 <ol start="1" type="1" class="normal type-1" id="section-5-2">
 <li id="section-5-2.1">
           <p id="section-5-2.1.1">The resource server <span class="bcp14">MUST</span> verify that the <code>typ</code> header is
-<code>txnat+jwt</code>.<a href="#section-5-2.1.1" class="pilcrow">¶</a></p>
+<code>cat+jwt</code>.<a href="#section-5-2.1.1" class="pilcrow">¶</a></p>
 </li>
         <li id="section-5-2.2">
           <p id="section-5-2.2.1">The resource server <span class="bcp14">MUST</span> verify that <code>aud</code> is a single value that
@@ -2038,18 +2316,25 @@ identifies itself.<a href="#section-5-2.2.1" class="pilcrow">¶</a></p>
           <p id="section-5-2.3.1">The resource server <span class="bcp14">MUST</span> verify that <code>txn</code> is present.<a href="#section-5-2.3.1" class="pilcrow">¶</a></p>
 </li>
         <li id="section-5-2.4">
-          <p id="section-5-2.4.1">If the Txn-AT contains a <code>cnf</code> claim, the resource server <span class="bcp14">MUST</span> verify
-proof of possession, for example as specified in <span>[<a href="#RFC9449" class="cite xref">RFC9449</a>]</span> or
-<span>[<a href="#RFC8705" class="cite xref">RFC8705</a>]</span>.<a href="#section-5-2.4.1" class="pilcrow">¶</a></p>
+          <p id="section-5-2.4.1">The resource server <span class="bcp14">MUST</span> verify that <code>authorization_details</code> is
+present and contains exactly one transaction authorization details
+object (<a href="#txn-details" class="auto internal xref">Section 3.4</a>).<a href="#section-5-2.4.1" class="pilcrow">¶</a></p>
 </li>
         <li id="section-5-2.5">
-          <p id="section-5-2.5.1">The resource server <span class="bcp14">MUST NOT</span> accept a Txn-Token (<code>typ</code> value
-<code>txntoken+jwt</code>) as a Txn-AT.<a href="#section-5-2.5.1" class="pilcrow">¶</a></p>
+          <p id="section-5-2.5.1">If the CAT contains a <code>cnf</code> claim, the resource server <span class="bcp14">MUST</span> verify
+proof of possession, for example as specified in <span>[<a href="#RFC9449" class="cite xref">RFC9449</a>]</span> or
+<span>[<a href="#RFC8705" class="cite xref">RFC8705</a>]</span>.<a href="#section-5-2.5.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="section-5-2.6">
+          <p id="section-5-2.6.1">The resource server <span class="bcp14">MUST NOT</span> accept a Txn-Token (<code>typ</code> value
+<code>txntoken+jwt</code>) as a CAT.<a href="#section-5-2.6.1" class="pilcrow">¶</a></p>
 </li>
       </ol>
-<p id="section-5-3">A resource server <span class="bcp14">MAY</span> use <code>tctx</code> and <code>rctx</code> in its own authorization
-decisions, and <span class="bcp14">SHOULD</span> record <code>txn</code> in audit logs.<a href="#section-5-3" class="pilcrow">¶</a></p>
-<p id="section-5-4">A resource server that requires Txn-ATs for a resource <span class="bcp14">MUST</span> reject
+<p id="section-5-3">A resource server <span class="bcp14">SHOULD</span> use the transaction authorization details
+object in its own authorization decisions, as it would any granted
+authorization details (<span><a href="https://rfc-editor.org/rfc/rfc9396#section-9" class="relref">Section 9</a> of [<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>), and <span class="bcp14">SHOULD</span> record
+<code>txn</code> in audit logs.<a href="#section-5-3" class="pilcrow">¶</a></p>
+<p id="section-5-4">A resource server that requires CATs for a resource <span class="bcp14">MUST</span> reject
 ordinary access tokens (<code>typ</code> value <code>at+jwt</code>) for that resource.<a href="#section-5-4" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -2060,30 +2345,72 @@ ordinary access tokens (<code>typ</code> value <code>at+jwt</code>) for that res
       </h2>
 <p id="section-6-1">A resource server may call workloads within its own trust domain. In
 that case, it <span class="bcp14">SHOULD</span> obtain a Txn-Token from its Transaction Token
-Service (TTS), rather than forwarding the Txn-AT, as follows:<a href="#section-6-1" class="pilcrow">¶</a></p>
+Service (TTS), rather than forwarding the CAT, as follows:<a href="#section-6-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-6-2.1">
-          <p id="section-6-2.1.1">The resource server presents the Txn-AT as the <code>subject_token</code>, with a
+          <p id="section-6-2.1.1">The resource server presents the CAT as the <code>subject_token</code>, with a
 <code>subject_token_type</code> of
-<code>urn:ietf:params:oauth:token-type:txn_access_token</code>.<a href="#section-6-2.1.1" class="pilcrow">¶</a></p>
+<code>urn:ietf:params:oauth:token-type:contextual_access_token</code>.<a href="#section-6-2.1.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-6-2.2">
-          <p id="section-6-2.2.1">The TTS <span class="bcp14">MUST</span> validate the Txn-AT as specified in <a href="#rs-processing" class="auto internal xref">Section 5</a>,
+          <p id="section-6-2.2.1">The TTS <span class="bcp14">MUST</span> validate the CAT as specified in <a href="#rs-processing" class="auto internal xref">Section 5</a>,
 including verifying that <code>aud</code> identifies the resource server
 presenting it.<a href="#section-6-2.2.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-6-2.3">
           <p id="section-6-2.3.1">The TTS <span class="bcp14">SHOULD</span> set the Txn-Token's <code>txn</code> to the <code>txn</code> value from the
-Txn-AT. This preserves correlation within the resource server's trust
+CAT. This preserves correlation within the resource server's trust
 domain without enabling correlation with other resource servers.<a href="#section-6-2.3.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-6-2.4">
-          <p id="section-6-2.4.1">The TTS <span class="bcp14">MAY</span> use the Txn-AT's <code>tctx</code> and <code>rctx</code> as inputs when
-determining the Txn-Token's context, subject to the TTS's own
-policy.<a href="#section-6-2.4.1" class="pilcrow">¶</a></p>
+          <p id="section-6-2.4.1">The TTS <span class="bcp14">SHOULD</span> derive the Txn-Token's <code>tctx</code> claim from the
+transaction authorization details object in the CAT, and <span class="bcp14">MAY</span>
+derive members of the Txn-Token's <code>rctx</code> claim from that object's
+<code>requester</code> field, in each case subject to the TTS's own policy.
+The TTS <span class="bcp14">MAY</span> also use the <code>request_context</code> and <code>request_details</code>
+parameters of the Txn-Token request (<span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-transaction-tokens-11#section-11.1" class="relref">Section 11.1</a> of [<a href="#TXN-TOKENS" class="cite xref">TXN-TOKENS</a>]</span>) as it normally would.<a href="#section-6-2.4.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
-<p id="section-6-3">Workloads <span class="bcp14">MUST NOT</span> accept a Txn-AT in place of a Txn-Token.<a href="#section-6-3" class="pilcrow">¶</a></p>
+<p id="section-6-3">Workloads <span class="bcp14">MUST NOT</span> accept a CAT in place of a Txn-Token.<a href="#section-6-3" class="pilcrow">¶</a></p>
+<div id="rs-tts-pop">
+<section id="section-6.1">
+        <h3 id="name-sender-constrained-cats">
+<a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-sender-constrained-cats" class="section-name selfRef">Sender-Constrained CATs</a>
+        </h3>
+<p id="section-6.1-1">When the CAT is sender-constrained (<a href="#replay" class="auto internal xref">Section 7.2</a>), the resource
+server verified the client's proof of possession before accepting it.
+That verification does not travel with the token. The resource server
+authenticates itself to the TTS (<span><a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-transaction-tokens-11#section-11.5" class="relref">Section 11.5</a> of [<a href="#TXN-TOKENS" class="cite xref">TXN-TOKENS</a>]</span>), but
+that authentication proves only who is presenting the CAT, not that
+the client proved possession of the key in <code>cnf</code>.<a href="#section-6.1-1" class="pilcrow">¶</a></p>
+<p id="section-6.1-2">To let the TTS verify the client's presentation itself, the resource
+server includes evidence of the original presentation in the Txn-Token
+request. For a DPoP-bound CAT, the evidence is the DPoP proof JWT
+the client sent. The TTS then:<a href="#section-6.1-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-6.1-3.1">
+            <p id="section-6.1-3.1.1">verifies the proof's signature using the public key bound in the
+CAT's <code>cnf</code> claim;<a href="#section-6.1-3.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.1-3.2">
+            <p id="section-6.1-3.2.1">verifies that the proof's <code>ath</code> claim matches the presented CAT;
+and<a href="#section-6.1-3.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.1-3.3">
+            <p id="section-6.1-3.3.1">verifies that the proof's <code>htu</code> and <code>htm</code> claims name an endpoint
+of the resource server identified by the CAT's <code>aud</code> claim.<a href="#section-6.1-3.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-6.1-4">The TTS <span class="bcp14">MUST NOT</span> rely on the resource server's own report of having
+verified the proof. For mutual-TLS-bound CATs (<span>[<a href="#RFC8705" class="cite xref">RFC8705</a>]</span>), the
+TLS handshake cannot be re-verified by a third party; the resource
+server's assertion that the client certificate matched the <code>cnf</code> claim
+<span class="bcp14">MAY</span> be recorded in the TTS's audit record, but it is a reported
+assertion, not verified evidence.<a href="#section-6.1-4" class="pilcrow">¶</a></p>
+<p id="section-6.1-5">This document does not yet define the Txn-Token request parameter that
+carries the presentation evidence (<a href="#open-issues" class="auto internal xref">Appendix C</a>).<a href="#section-6.1-5" class="pilcrow">¶</a></p>
+</section>
+</div>
 </section>
 </div>
 <div id="security-considerations">
@@ -2092,13 +2419,13 @@ policy.<a href="#section-6-2.4.1" class="pilcrow">¶</a></p>
 <a href="#section-7" class="section-number selfRef">7. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
       </h2>
 <p id="section-7-1">The security considerations of <span>[<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>, <span>[<a href="#RFC8693" class="cite xref">RFC8693</a>]</span>, <span>[<a href="#RFC9068" class="cite xref">RFC9068</a>]</span>,
-<span>[<a href="#RFC9700" class="cite xref">RFC9700</a>]</span>, and <span>[<a href="#TXN-TOKENS" class="cite xref">TXN-TOKENS</a>]</span> apply.<a href="#section-7-1" class="pilcrow">¶</a></p>
+<span>[<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>, <span>[<a href="#RFC9700" class="cite xref">RFC9700</a>]</span>, and <span>[<a href="#TXN-TOKENS" class="cite xref">TXN-TOKENS</a>]</span> apply.<a href="#section-7-1" class="pilcrow">¶</a></p>
 <div id="token-confusion">
 <section id="section-7.1">
         <h3 id="name-token-confusion">
 <a href="#section-7.1" class="section-number selfRef">7.1. </a><a href="#name-token-confusion" class="section-name selfRef">Token Confusion</a>
         </h3>
-<p id="section-7.1-1">Txn-ATs share claims with both JWT access tokens and Txn-Tokens, which
+<p id="section-7.1-1">CATs share claims with both JWT access tokens and Txn-Tokens, which
 creates a risk of token confusion. The distinct <code>typ</code> value and a
 single-valued <code>aud</code> claim mitigate this risk:<a href="#section-7.1-1" class="pilcrow">¶</a></p>
 <ul class="normal">
@@ -2107,11 +2434,11 @@ single-valued <code>aud</code> claim mitigate this risk:<a href="#section-7.1-1"
 domain and whose <code>typ</code> is <code>txntoken+jwt</code>;<a href="#section-7.1-2.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.1-2.2">
-            <p id="section-7.1-2.2.1">workloads reject Txn-ATs, whose <code>typ</code> is <code>txnat+jwt</code>; and<a href="#section-7.1-2.2.1" class="pilcrow">¶</a></p>
+            <p id="section-7.1-2.2.1">workloads reject CATs, whose <code>typ</code> is <code>cat+jwt</code>; and<a href="#section-7.1-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.1-2.3">
             <p id="section-7.1-2.3.1">resource servers that do not implement this specification reject
-Txn-ATs because of their <code>typ</code> value.<a href="#section-7.1-2.3.1" class="pilcrow">¶</a></p>
+CATs because of their <code>typ</code> value.<a href="#section-7.1-2.3.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 <p id="section-7.1-3">Implementations <span class="bcp14">MUST</span> validate both <code>typ</code> and <code>aud</code>.<a href="#section-7.1-3" class="pilcrow">¶</a></p>
@@ -2122,10 +2449,10 @@ Txn-ATs because of their <code>typ</code> value.<a href="#section-7.1-2.3.1" cla
         <h3 id="name-replay">
 <a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-replay" class="section-name selfRef">Replay</a>
         </h3>
-<p id="section-7.2-1">A bearer Txn-AT can be replayed within its lifetime. This document
+<p id="section-7.2-1">A bearer CAT can be replayed within its lifetime. This document
 accepts that risk in exchange for keeping resource servers stateless,
-and bounds it with a short lifetime (<a href="#lifetime" class="auto internal xref">Section 3.5</a>).<a href="#section-7.2-1" class="pilcrow">¶</a></p>
-<p id="section-7.2-2">Txn-ATs <span class="bcp14">SHOULD</span> be sender-constrained using DPoP <span>[<a href="#RFC9449" class="cite xref">RFC9449</a>]</span> or mutual TLS
+and bounds it with a short lifetime (<a href="#lifetime" class="auto internal xref">Section 3.6</a>).<a href="#section-7.2-1" class="pilcrow">¶</a></p>
+<p id="section-7.2-2">CATs <span class="bcp14">SHOULD</span> be sender-constrained using DPoP <span>[<a href="#RFC9449" class="cite xref">RFC9449</a>]</span> or mutual TLS
 <span>[<a href="#RFC8705" class="cite xref">RFC8705</a>]</span>. Sender-constraining is especially important for AI
 agents, where tokens may be exfiltrated through prompt injection or
 tool misuse. Resource servers that need single-use semantics can track
@@ -2137,102 +2464,122 @@ tool misuse. Resource servers that need single-use semantics can track
         <h3 id="name-durable-credentials">
 <a href="#section-7.3" class="section-number selfRef">7.3. </a><a href="#name-durable-credentials" class="section-name selfRef">Durable Credentials</a>
         </h3>
-<p id="section-7.3-1">The refresh tokens and client credentials used to obtain Txn-ATs remain
-durable. The security benefit of Txn-ATs depends on the AS evaluating
+<p id="section-7.3-1">The refresh tokens and client credentials used to obtain CATs remain
+durable. The security benefit of CATs depends on the AS evaluating
 policy for every request and being able to deny individual
 transactions. An attacker who obtains such a credential can request
-Txn-ATs, but remains subject to per-transaction policy. Refresh tokens
-used to obtain Txn-ATs <span class="bcp14">SHOULD</span> be sender-constrained or rotated as
+CATs, but remains subject to per-transaction policy. Refresh tokens
+used to obtain CATs <span class="bcp14">SHOULD</span> be sender-constrained or rotated as
 described in <span>[<a href="#RFC9700" class="cite xref">RFC9700</a>]</span>.<a href="#section-7.3-1" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="transaction-handle-theft">
+<div id="durable-consent">
 <section id="section-7.4">
-        <h3 id="name-transaction-handle-theft">
-<a href="#section-7.4" class="section-number selfRef">7.4. </a><a href="#name-transaction-handle-theft" class="section-name selfRef">Transaction Handle Theft</a>
+        <h3 id="name-durable-consent">
+<a href="#section-7.4" class="section-number selfRef">7.4. </a><a href="#name-durable-consent" class="section-name selfRef">Durable Consent</a>
         </h3>
-<p id="section-7.4-1">A stolen transaction handle alone does not allow an attacker to obtain
-Txn-ATs, because the handle is bound to the client, and to the subject
-and sender-constraining key where applicable (<a href="#txn-handle" class="auto internal xref">Section 4.5</a>).<a href="#section-7.4-1" class="pilcrow">¶</a></p>
+<p id="section-7.4-1">When a user consents once (<a href="#grants" class="auto internal xref">Section 4.1</a>) and a client then performs
+long-running or recurring activity on the user's behalf, the consent
+can outlive the user's awareness of what the client is doing. CATs
+do not remove this risk; they make each transaction visible to the AS
+and subject to its policy. An AS <span class="bcp14">SHOULD</span> use that visibility: for
+example, by bounding the transactions a given consent authorizes in
+scope, resource servers, rate, or elapsed time; by requiring the
+transaction object to name a purpose that policy can compare with the
+consent; and by giving users a view of the transactions performed
+under their consent and a way to withdraw it.<a href="#section-7.4-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="transaction-handle-theft">
+<section id="section-7.5">
+        <h3 id="name-transaction-handle-theft">
+<a href="#section-7.5" class="section-number selfRef">7.5. </a><a href="#name-transaction-handle-theft" class="section-name selfRef">Transaction Handle Theft</a>
+        </h3>
+<p id="section-7.5-1">A stolen transaction handle alone does not allow an attacker to obtain
+CATs, because the handle is bound to the client, and to the subject
+and sender-constraining key where applicable (<a href="#txn-handle" class="auto internal xref">Section 4.5</a>).<a href="#section-7.5-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="context-integrity">
-<section id="section-7.5">
+<section id="section-7.6">
         <h3 id="name-context-integrity">
-<a href="#section-7.5" class="section-number selfRef">7.5. </a><a href="#name-context-integrity" class="section-name selfRef">Context Integrity</a>
+<a href="#section-7.6" class="section-number selfRef">7.6. </a><a href="#name-context-integrity" class="section-name selfRef">Context Integrity</a>
         </h3>
-<p id="section-7.5-1">Resource servers rely on <code>tctx</code> and <code>rctx</code> being asserted by the AS.
-Because the AS never echoes unevaluated client input into these claims
-(<a href="#context" class="auto internal xref">Section 3.4</a>), a client cannot inject context into a Txn-AT. An AS that
-fails to follow this rule would turn Txn-ATs into signed but unverified
-assertions.<a href="#section-7.5-1" class="pilcrow">¶</a></p>
+<p id="section-7.6-1">Resource servers rely on the transaction authorization details object
+having been granted by the AS. A client can propose transaction
+context, but the AS decides what is granted and never includes
+unevaluated client input (<a href="#context" class="auto internal xref">Section 3.5</a>). A client therefore cannot
+inject context into a CAT. An AS that fails to follow this rule
+would turn CATs into signed but unverified assertions. Enriched
+fields such as <code>requester</code> are especially sensitive, because resource
+servers may treat them as facts observed by the AS.<a href="#section-7.6-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="itid-generation">
-<section id="section-7.6">
+<section id="section-7.7">
         <h3 id="name-generating-transaction-iden">
-<a href="#section-7.6" class="section-number selfRef">7.6. </a><a href="#name-generating-transaction-iden" class="section-name selfRef">Generating Transaction Identifiers</a>
+<a href="#section-7.7" class="section-number selfRef">7.7. </a><a href="#name-generating-transaction-iden" class="section-name selfRef">Generating Transaction Identifiers</a>
         </h3>
-<p id="section-7.6-1">One way to generate <code>txn</code> values satisfying the requirements in
-<a href="#txn-generation" class="auto internal xref">Section 3.3</a> is keyed derivation:<a href="#section-7.6-1" class="pilcrow">¶</a></p>
-<div class="alignLeft art-text artwork" id="section-7.6-2">
+<p id="section-7.7-1">One way to generate <code>txn</code> values satisfying the requirements in
+<a href="#txn-generation" class="auto internal xref">Section 3.3</a> is keyed derivation:<a href="#section-7.7-1" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-7.7-2">
 <pre>
 txn = BASE64URL(HMAC-SHA-256(K_txn, ITID || UTF8(aud)))
-</pre><a href="#section-7.6-2" class="pilcrow">¶</a>
+</pre><a href="#section-7.7-2" class="pilcrow">¶</a>
 </div>
-<p id="section-7.6-3">where:<a href="#section-7.6-3" class="pilcrow">¶</a></p>
+<p id="section-7.7-3">where:<a href="#section-7.7-3" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-7.6-4.1">
-            <p id="section-7.6-4.1.1"><code>K_txn</code> is a secret key of at least 256 bits, known only to the AS
-and used only for this purpose;<a href="#section-7.6-4.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-7.7-4.1">
+            <p id="section-7.7-4.1.1"><code>K_txn</code> is a secret key of at least 256 bits, known only to the AS
+and used only for this purpose;<a href="#section-7.7-4.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-7.6-4.2">
-            <p id="section-7.6-4.2.1"><code>ITID</code> is the internal transaction identifier, which <span class="bcp14">MUST</span> be of
-fixed length for a given <code>K_txn</code>;<a href="#section-7.6-4.2.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-7.7-4.2">
+            <p id="section-7.7-4.2.1"><code>ITID</code> is the internal transaction identifier, which <span class="bcp14">MUST</span> be of
+fixed length for a given <code>K_txn</code>;<a href="#section-7.7-4.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-7.6-4.3">
-            <p id="section-7.6-4.3.1"><code>aud</code> is the value of the Txn-AT's <code>aud</code> claim;<a href="#section-7.6-4.3.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-7.7-4.3">
+            <p id="section-7.7-4.3.1"><code>aud</code> is the value of the CAT's <code>aud</code> claim;<a href="#section-7.7-4.3.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-7.6-4.4">
-            <p id="section-7.6-4.4.1"><code>||</code> denotes concatenation;<a href="#section-7.6-4.4.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-7.7-4.4">
+            <p id="section-7.7-4.4.1"><code>||</code> denotes concatenation;<a href="#section-7.7-4.4.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-7.6-4.5">
-            <p id="section-7.6-4.5.1">HMAC is as defined in <span>[<a href="#RFC2104" class="cite xref">RFC2104</a>]</span>; and<a href="#section-7.6-4.5.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-7.7-4.5">
+            <p id="section-7.7-4.5.1">HMAC is as defined in <span>[<a href="#RFC2104" class="cite xref">RFC2104</a>]</span>; and<a href="#section-7.7-4.5.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-7.6-4.6">
-            <p id="section-7.6-4.6.1">BASE64URL is base64url encoding without padding.<a href="#section-7.6-4.6.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-7.7-4.6">
+            <p id="section-7.7-4.6.1">BASE64URL is base64url encoding without padding.<a href="#section-7.7-4.6.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-7.6-5">The output <span class="bcp14">MAY</span> be truncated to no fewer than 128 bits.<a href="#section-7.6-5" class="pilcrow">¶</a></p>
-<p id="section-7.6-6">Keyed derivation lets the AS recompute the <code>txn</code> value for any
+<p id="section-7.7-5">The output <span class="bcp14">MAY</span> be truncated to no fewer than 128 bits.<a href="#section-7.7-5" class="pilcrow">¶</a></p>
+<p id="section-7.7-6">Keyed derivation lets the AS recompute the <code>txn</code> value for any
 transaction and audience without storing a mapping. The AS can
 therefore correlate a transaction across resource servers for audit,
 while no other party can. An AS that rotates <code>K_txn</code> needs to retain
 retired keys, or record which key each transaction used, for as long
-as it requires this audit capability.<a href="#section-7.6-6" class="pilcrow">¶</a></p>
+as it requires this audit capability.<a href="#section-7.7-6" class="pilcrow">¶</a></p>
 <div id="compromise-of-ktxn">
-<section id="section-7.6.1">
+<section id="section-7.7.1">
           <h4 id="name-compromise-of-k_txn">
-<a href="#section-7.6.1" class="section-number selfRef">7.6.1. </a><a href="#name-compromise-of-k_txn" class="section-name selfRef">Compromise of K_txn</a>
+<a href="#section-7.7.1" class="section-number selfRef">7.7.1. </a><a href="#name-compromise-of-k_txn" class="section-name selfRef">Compromise of K_txn</a>
           </h4>
-<p id="section-7.6.1-1">Disclosure of <code>K_txn</code> allows the holder, together with knowledge of
+<p id="section-7.7.1-1">Disclosure of <code>K_txn</code> allows the holder, together with knowledge of
 ITIDs, to correlate <code>txn</code> values across resource servers. It does not
-allow forging Txn-ATs. Because ITIDs are never disclosed outside the AS,
+allow forging CATs. Because ITIDs are never disclosed outside the AS,
 correlating <code>txn</code> values additionally requires access to AS internal
 state. The AS <span class="bcp14">SHOULD</span> protect <code>K_txn</code> with the same rigor as its token
-signing keys.<a href="#section-7.6.1-1" class="pilcrow">¶</a></p>
+signing keys.<a href="#section-7.7.1-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
 </div>
 <div id="clock-skew">
-<section id="section-7.7">
+<section id="section-7.8">
         <h3 id="name-clock-skew">
-<a href="#section-7.7" class="section-number selfRef">7.7. </a><a href="#name-clock-skew" class="section-name selfRef">Clock Skew</a>
+<a href="#section-7.8" class="section-number selfRef">7.8. </a><a href="#name-clock-skew" class="section-name selfRef">Clock Skew</a>
         </h3>
-<p id="section-7.7-1">Short lifetimes increase sensitivity to clock skew. Resource servers
+<p id="section-7.8-1">Short lifetimes increase sensitivity to clock skew. Resource servers
 <span class="bcp14">SHOULD</span> allow no more than a small leeway, such as 30 seconds, when
-validating <code>exp</code> and <code>iat</code>.<a href="#section-7.7-1" class="pilcrow">¶</a></p>
+validating <code>exp</code> and <code>iat</code>.<a href="#section-7.8-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -2274,9 +2621,12 @@ Correlation of the client's activity is therefore inherent.<a href="#section-8.2
             <p id="section-8.2-2.3.1"><code>jti</code>: This claim <span class="bcp14">MUST NOT</span> be derived from the ITID or from <code>txn</code>.<a href="#section-8.2-2.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-8.2-2.4">
-            <p id="section-8.2-2.4.1"><code>tctx</code> and <code>rctx</code>: The AS <span class="bcp14">SHOULD</span> include only the context the
+            <p id="section-8.2-2.4.1"><code>authorization_details</code>: The AS <span class="bcp14">SHOULD</span> include only the context the
 audience resource server needs, and <span class="bcp14">SHOULD</span> avoid stable identifiers
-that would enable correlation.<a href="#section-8.2-2.4.1" class="pilcrow">¶</a></p>
+that would enable correlation. A task name or identifier that is
+the same in every CAT of a transaction is itself a correlator;
+the AS <span class="bcp14">SHOULD</span> vary or omit such values when granting objects to
+different resource servers.<a href="#section-8.2-2.4.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-8.2-2.5">
             <p id="section-8.2-2.5.1">Timing: Tokens for the same transaction are issued close together
@@ -2311,7 +2661,7 @@ path of each transaction:<a href="#section-9-1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-9-2.2">
           <p id="section-9-2.2.1">AS availability becomes critical to the resource servers that
-require Txn-ATs.<a href="#section-9-2.2.1" class="pilcrow">¶</a></p>
+require CATs.<a href="#section-9-2.2.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-9-2.3">
           <p id="section-9-2.3.1">Issuance volume scales with the number of transactions rather than
@@ -2356,7 +2706,7 @@ keys.<a href="#section-9-4.5.1" class="pilcrow">¶</a></p>
             <p id="section-10.1-2.1.1">Type name: application<a href="#section-10.1-2.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-10.1-2.2">
-            <p id="section-10.1-2.2.1">Subtype name: txnat+jwt<a href="#section-10.1-2.2.1" class="pilcrow">¶</a></p>
+            <p id="section-10.1-2.2.1">Subtype name: cat+jwt<a href="#section-10.1-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-10.1-2.3">
             <p id="section-10.1-2.3.1">Required parameters: N/A<a href="#section-10.1-2.3.1" class="pilcrow">¶</a></p>
@@ -2365,7 +2715,7 @@ keys.<a href="#section-9-4.5.1" class="pilcrow">¶</a></p>
             <p id="section-10.1-2.4.1">Optional parameters: N/A<a href="#section-10.1-2.4.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-10.1-2.5">
-            <p id="section-10.1-2.5.1">Encoding considerations: binary. A Txn-AT is a JWT; JWT values are
+            <p id="section-10.1-2.5.1">Encoding considerations: binary. A CAT is a JWT; JWT values are
 encoded as a series of base64url-encoded values (some of which may
 be the empty string) separated by period ('.') characters.<a href="#section-10.1-2.5.1" class="pilcrow">¶</a></p>
 </li>
@@ -2381,7 +2731,7 @@ of RFC XXXX.<a href="#section-10.1-2.6.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-10.1-2.9">
             <p id="section-10.1-2.9.1">Applications that use this media type: Applications that issue or
-consume Transactional Access Tokens.<a href="#section-10.1-2.9.1" class="pilcrow">¶</a></p>
+consume Contextual Access Tokens.<a href="#section-10.1-2.9.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-10.1-2.10">
             <p id="section-10.1-2.10.1">Fragment identifier considerations: N/A<a href="#section-10.1-2.10.1" class="pilcrow">¶</a></p>
@@ -2417,10 +2767,10 @@ OAuth WG, oauth@ietf.org<a href="#section-10.1-2.12.1" class="pilcrow">¶</a></p
 registry established by <span>[<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>:<a href="#section-10.2-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-10.2-2.1">
-            <p id="section-10.2-2.1.1">URN: urn:ietf:params:oauth:token-type:txn_access_token<a href="#section-10.2-2.1.1" class="pilcrow">¶</a></p>
+            <p id="section-10.2-2.1.1">URN: urn:ietf:params:oauth:token-type:contextual_access_token<a href="#section-10.2-2.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-10.2-2.2">
-            <p id="section-10.2-2.2.1">Common Name: Transactional Access Token<a href="#section-10.2-2.2.1" class="pilcrow">¶</a></p>
+            <p id="section-10.2-2.2.1">Common Name: Contextual Access Token<a href="#section-10.2-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-10.2-2.3">
             <p id="section-10.2-2.3.1">Change Controller: IETF<a href="#section-10.2-2.3.1" class="pilcrow">¶</a></p>
@@ -2469,7 +2819,7 @@ Extensions Error Registry" established by <span>[<a href="#RFC6749" class="cite 
             <p id="section-10.4-2.2.1">Usage Location: token error response<a href="#section-10.4-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-10.4-2.3">
-            <p id="section-10.4-2.3.1">Protocol Extension: Transactional Access Tokens<a href="#section-10.4-2.3.1" class="pilcrow">¶</a></p>
+            <p id="section-10.4-2.3.1">Protocol Extension: Contextual Access Tokens<a href="#section-10.4-2.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-10.4-2.4">
             <p id="section-10.4-2.4.1">Change controller: IETF<a href="#section-10.4-2.4.1" class="pilcrow">¶</a></p>
@@ -2484,7 +2834,7 @@ Extensions Error Registry" established by <span>[<a href="#RFC6749" class="cite 
             <p id="section-10.4-2.7.1">Usage Location: token error response<a href="#section-10.4-2.7.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-10.4-2.8">
-            <p id="section-10.4-2.8.1">Protocol Extension: Transactional Access Tokens<a href="#section-10.4-2.8.1" class="pilcrow">¶</a></p>
+            <p id="section-10.4-2.8.1">Protocol Extension: Contextual Access Tokens<a href="#section-10.4-2.8.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-10.4-2.9">
             <p id="section-10.4-2.9.1">Change controller: IETF<a href="#section-10.4-2.9.1" class="pilcrow">¶</a></p>
@@ -2504,11 +2854,11 @@ Extensions Error Registry" established by <span>[<a href="#RFC6749" class="cite 
 Authorization Server Metadata" registry established by <span>[<a href="#RFC8414" class="cite xref">RFC8414</a>]</span>:<a href="#section-10.5-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-10.5-2.1">
-            <p id="section-10.5-2.1.1">Metadata Name: transactional_access_tokens_supported<a href="#section-10.5-2.1.1" class="pilcrow">¶</a></p>
+            <p id="section-10.5-2.1.1">Metadata Name: contextual_access_tokens_supported<a href="#section-10.5-2.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-10.5-2.2">
             <p id="section-10.5-2.2.1">Metadata Description: Boolean value indicating whether the AS
-supports issuing Transactional Access Tokens.<a href="#section-10.5-2.2.1" class="pilcrow">¶</a></p>
+supports issuing Contextual Access Tokens.<a href="#section-10.5-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-10.5-2.3">
             <p id="section-10.5-2.3.1">Change Controller: IETF<a href="#section-10.5-2.3.1" class="pilcrow">¶</a></p>
@@ -2529,11 +2879,11 @@ Dynamic Client Registration Metadata" registry established by
 <span>[<a href="#RFC7591" class="cite xref">RFC7591</a>]</span>:<a href="#section-10.6-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-10.6-2.1">
-            <p id="section-10.6-2.1.1">Client Metadata Name: transactional_access_tokens_required<a href="#section-10.6-2.1.1" class="pilcrow">¶</a></p>
+            <p id="section-10.6-2.1.1">Client Metadata Name: contextual_access_tokens_required<a href="#section-10.6-2.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-10.6-2.2">
             <p id="section-10.6-2.2.1">Client Metadata Description: Boolean value indicating that the AS
-issues only Transactional Access Tokens to this client.<a href="#section-10.6-2.2.1" class="pilcrow">¶</a></p>
+issues only Contextual Access Tokens to this client.<a href="#section-10.6-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-10.6-2.3">
             <p id="section-10.6-2.3.1">Change Controller: IETF<a href="#section-10.6-2.3.1" class="pilcrow">¶</a></p>
@@ -2542,6 +2892,20 @@ issues only Transactional Access Tokens to this client.<a href="#section-10.6-2.
             <p id="section-10.6-2.4.1">Specification Document(s): RFC XXXX<a href="#section-10.6-2.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
+</section>
+</div>
+<div id="iana-txn-details">
+<section id="section-10.7">
+        <h3 id="name-authorization-details-type">
+<a href="#section-10.7" class="section-number selfRef">10.7. </a><a href="#name-authorization-details-type" class="section-name selfRef">Authorization Details Type</a>
+        </h3>
+<p id="section-10.7-1"><span>[<a href="#RFC9396" class="cite xref">RFC9396</a>]</span> does not establish a registry for authorization details
+types, and <span><a href="https://rfc-editor.org/rfc/rfc9396#section-10" class="relref">Section 10</a> of [<a href="#RFC9396" class="cite xref">RFC9396</a>]</span> places type registration out of
+scope. This document therefore defines the <code>transaction</code> type
+(<a href="#txn-details" class="auto internal xref">Section 3.4</a>) without an IANA action. Whether the identifier
+should instead be a collision-resistant name, as recommended by
+<span><a href="https://rfc-editor.org/rfc/rfc9396#section-2.1" class="relref">Section 2.1</a> of [<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>, for example a URN registered in the
+"OAuth URI" registry, is an open issue (<a href="#open-issues" class="auto internal xref">Appendix C</a>).<a href="#section-10.7-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -2597,6 +2961,10 @@ issues only Transactional Access Tokens to this client.<a href="#section-10.6-2.
         <dd>
 <span class="refAuthor">Bertocci, V.</span>, <span class="refTitle">"JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens"</span>, <span class="seriesInfo">RFC 9068</span>, <span class="seriesInfo">DOI 10.17487/RFC9068</span>, <time datetime="2021-10" class="refDate">October 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9068">https://www.rfc-editor.org/rfc/rfc9068</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="RFC9396">[RFC9396]</dt>
+        <dd>
+<span class="refAuthor">Lodderstedt, T.</span>, <span class="refAuthor">Richer, J.</span>, and <span class="refAuthor">B. Campbell</span>, <span class="refTitle">"OAuth 2.0 Rich Authorization Requests"</span>, <span class="seriesInfo">RFC 9396</span>, <span class="seriesInfo">DOI 10.17487/RFC9396</span>, <time datetime="2023-05" class="refDate">May 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9396">https://www.rfc-editor.org/rfc/rfc9396</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="TXN-TOKENS">[TXN-TOKENS]</dt>
       <dd>
 <span class="refAuthor">Tulshibagwale, A.</span>, <span class="refAuthor">Fletcher, G.</span>, and <span class="refAuthor">P. Kasselman</span>, <span class="refTitle">"Transaction Tokens"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-oauth-transaction-tokens-11</span>, <time datetime="2026-07-30" class="refDate">30 July 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-transaction-tokens-11">https://datatracker.ietf.org/doc/html/draft-ietf-oauth-transaction-tokens-11</a>&gt;</span>. </dd>
@@ -2610,6 +2978,14 @@ issues only Transactional Access Tokens to this client.<a href="#section-10.6-2.
 <a href="#section-11.2" class="section-number selfRef">11.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
         </h3>
 <dl class="references">
+<dt id="CHAINING-PROFILE">[CHAINING-PROFILE]</dt>
+        <dd>
+<span class="refAuthor">Fletcher, G.</span>, <span class="refAuthor">Kasselman, P.</span>, and <span class="refAuthor">S. O'Dell</span>, <span class="refTitle">"Transaction Token Authorization Grant Profile for OAuth Identity and Authorization Chaining"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-fletcher-transaction-token-chaining-profile-02</span>, <time datetime="2026-07-06" class="refDate">6 July 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-fletcher-transaction-token-chaining-profile-02">https://datatracker.ietf.org/doc/html/draft-fletcher-transaction-token-chaining-profile-02</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="ID-CHAINING">[ID-CHAINING]</dt>
+        <dd>
+<span class="refAuthor">Schwenkschuster, A.</span>, <span class="refAuthor">Kasselman, P.</span>, <span class="refAuthor">Burgin, K.</span>, <span class="refAuthor">Jenkins, M. J.</span>, <span class="refAuthor">Campbell, B.</span>, and <span class="refAuthor">A. Parecki</span>, <span class="refTitle">"OAuth Identity and Authorization Chaining Across Domains"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-oauth-identity-chaining-17</span>, <time datetime="2026-07-19" class="refDate">19 July 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-identity-chaining-17">https://datatracker.ietf.org/doc/html/draft-ietf-oauth-identity-chaining-17</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="OIDC">[OIDC]</dt>
         <dd>
 <span class="refAuthor">Sakimura, N.</span>, <span class="refAuthor">Bradley, J.</span>, <span class="refAuthor">Jones, M.</span>, <span class="refAuthor">Medeiros, B. de.</span>, and <span class="refAuthor">C. Mortimore</span>, <span class="refTitle">"OpenID Connect Core 1.0 incorporating errata set 2"</span>, <time datetime="2023-12-15" class="refDate">15 December 2023</time>, <span>&lt;<a href="https://openid.net/specs/openid-connect-core-1_0.html">https://openid.net/specs/openid-connect-core-1_0.html</a>&gt;</span>. </dd>
@@ -2625,10 +3001,6 @@ issues only Transactional Access Tokens to this client.<a href="#section-10.6-2.
 <dt id="RFC8705">[RFC8705]</dt>
         <dd>
 <span class="refAuthor">Campbell, B.</span>, <span class="refAuthor">Bradley, J.</span>, <span class="refAuthor">Sakimura, N.</span>, and <span class="refAuthor">T. Lodderstedt</span>, <span class="refTitle">"OAuth 2.0 Mutual-TLS Client Authentication and Certificate-Bound Access Tokens"</span>, <span class="seriesInfo">RFC 8705</span>, <span class="seriesInfo">DOI 10.17487/RFC8705</span>, <time datetime="2020-02" class="refDate">February 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8705">https://www.rfc-editor.org/rfc/rfc8705</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC9396">[RFC9396]</dt>
-        <dd>
-<span class="refAuthor">Lodderstedt, T.</span>, <span class="refAuthor">Richer, J.</span>, and <span class="refAuthor">B. Campbell</span>, <span class="refTitle">"OAuth 2.0 Rich Authorization Requests"</span>, <span class="seriesInfo">RFC 9396</span>, <span class="seriesInfo">DOI 10.17487/RFC9396</span>, <time datetime="2023-05" class="refDate">May 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9396">https://www.rfc-editor.org/rfc/rfc9396</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC9449">[RFC9449]</dt>
         <dd>
@@ -2648,9 +3020,9 @@ issues only Transactional Access Tokens to this client.<a href="#section-10.6-2.
       <h2 id="name-comparison-with-related-tok">
 <a href="#appendix-A" class="section-number selfRef">Appendix A. </a><a href="#name-comparison-with-related-tok" class="section-name selfRef">Comparison with Related Tokens</a>
       </h2>
-<span id="name-token-comparison"></span><table class="center" id="table-2">
+<span id="name-token-comparison"></span><table class="center" id="table-3">
         <caption>
-<a href="#table-2" class="selfRef">Table 2</a>:
+<a href="#table-3" class="selfRef">Table 3</a>:
 <a href="#name-token-comparison" class="selfRef">Token Comparison</a>
         </caption>
 <thead>
@@ -2658,7 +3030,7 @@ issues only Transactional Access Tokens to this client.<a href="#section-10.6-2.
             <th class="text-left" rowspan="1" colspan="1">Property</th>
             <th class="text-left" rowspan="1" colspan="1">JWT Access Token </th>
             <th class="text-left" rowspan="1" colspan="1">Txn-Token </th>
-            <th class="text-left" rowspan="1" colspan="1">Txn-AT</th>
+            <th class="text-left" rowspan="1" colspan="1">CAT</th>
           </tr>
         </thead>
         <tbody>
@@ -2673,7 +3045,7 @@ issues only Transactional Access Tokens to this client.<a href="#section-10.6-2.
               <code>txntoken+jwt</code>
 </td>
             <td class="text-left" rowspan="1" colspan="1">
-              <code>txnat+jwt</code>
+              <code>cat+jwt</code>
 </td>
           </tr>
           <tr>
@@ -2709,7 +3081,7 @@ issues only Transactional Access Tokens to this client.<a href="#section-10.6-2.
               <code>tctx</code>, <code>rctx</code>
 </td>
             <td class="text-left" rowspan="1" colspan="1">
-              <code>tctx</code>, <code>rctx</code> (AS-asserted)</td>
+              <code>authorization_details</code> of type <code>transaction</code> (AS-granted, possibly enriched)</td>
           </tr>
           <tr>
             <td class="text-left" rowspan="1" colspan="1">Crosses trust domains</td>
@@ -2721,130 +3093,44 @@ issues only Transactional Access Tokens to this client.<a href="#section-10.6-2.
       </table>
 </section>
 </div>
-<div id="examples">
+<div id="chaining">
 <section id="appendix-B">
-      <h2 id="name-examples">
-<a href="#appendix-B" class="section-number selfRef">Appendix B. </a><a href="#name-examples" class="section-name selfRef">Examples</a>
+      <h2 id="name-relationship-to-identity-ch">
+<a href="#appendix-B" class="section-number selfRef">Appendix B. </a><a href="#name-relationship-to-identity-ch" class="section-name selfRef">Relationship to Identity Chaining and the Chaining Profile</a>
       </h2>
-<p id="appendix-B-1">Line breaks within values are for display purposes only.<a href="#appendix-B-1" class="pilcrow">¶</a></p>
-<div id="ex-token-exchange-new">
-<section id="appendix-B.1">
-        <h3 id="name-token-exchange-request-new-">
-<a href="#appendix-B.1" class="section-number selfRef">B.1. </a><a href="#name-token-exchange-request-new-" class="section-name selfRef">Token Exchange Request (New Transaction)</a>
-        </h3>
-<div class="lang-http-message sourcecode" id="appendix-B.1-1">
-<pre>
-POST /token HTTP/1.1
-Host: as.example.com
-Content-Type: application/x-www-form-urlencoded
-DPoP: eyJ0eXAiOiJkcG9wK2p3dCIs...
-
-grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3A
-  token-exchange
-&amp;requested_token_type=urn%3Aietf%3Aparams%3Aoauth%3A
-  token-type%3Atxn_access_token
-&amp;subject_token=eyJhbGciOiJFUzI1NiIs...
-&amp;subject_token_type=urn%3Aietf%3Aparams%3Aoauth%3A
-  token-type%3Aaccess_token
-&amp;actor_token=eyJhbGciOiJFUzI1NiIs...
-&amp;actor_token_type=urn%3Aietf%3Aparams%3Aoauth%3A
-  token-type%3Ajwt
-&amp;resource=https%3A%2F%2Fapi.example.net
-&amp;scope=invoices.read
-</pre><a href="#appendix-B.1-1" class="pilcrow">¶</a>
-</div>
-</section>
-</div>
-<div id="ex-token-response">
-<section id="appendix-B.2">
-        <h3 id="name-token-response-2">
-<a href="#appendix-B.2" class="section-number selfRef">B.2. </a><a href="#name-token-response-2" class="section-name selfRef">Token Response</a>
-        </h3>
-<div class="lang-json sourcecode" id="appendix-B.2-1">
-<pre>
-{
-  "access_token": "eyJ0eXAiOiJ0eG5hdCtqd3QiLCJhbGci...",
-  "issued_token_type":
-    "urn:ietf:params:oauth:token-type:txn_access_token",
-  "token_type": "DPoP",
-  "expires_in": 60,
-  "txn_handle": "th_9Qm2xVb7LkP0sR4tYw8eZa"
-}
-</pre><a href="#appendix-B.2-1" class="pilcrow">¶</a>
-</div>
-</section>
-</div>
-<div id="decoded-txn-at">
-<section id="appendix-B.3">
-        <h3 id="name-decoded-txn-at">
-<a href="#appendix-B.3" class="section-number selfRef">B.3. </a><a href="#name-decoded-txn-at" class="section-name selfRef">Decoded Txn-AT</a>
-        </h3>
-<p id="appendix-B.3-1">Header:<a href="#appendix-B.3-1" class="pilcrow">¶</a></p>
-<div class="lang-json sourcecode" id="appendix-B.3-2">
-<pre>
-{
-  "typ": "txnat+jwt",
-  "alg": "ES256",
-  "kid": "as-2026-09"
-}
-</pre><a href="#appendix-B.3-2" class="pilcrow">¶</a>
-</div>
-<p id="appendix-B.3-3">Payload:<a href="#appendix-B.3-3" class="pilcrow">¶</a></p>
-<div class="lang-json sourcecode" id="appendix-B.3-4">
-<pre>
-{
-  "iss": "https://as.example.com",
-  "aud": "https://api.example.net",
-  "sub": "pw-5c1e9f0a2b",
-  "client_id": "agent-7f3a",
-  "iat": 1790560000,
-  "exp": 1790560060,
-  "jti": "0f8b6a4e-2d1c-4b7e-9a3f-6c5d4e3b2a10",
-  "txn": "k3JdQ9vX2mPz7LwR5tYb8A",
-  "scope": "invoices.read",
-  "tctx": {
-    "task": "summarize_invoices",
-    "period": "2026-Q3"
-  },
-  "rctx": {
-    "req_ip": "198.51.100.7",
-    "authn": "private_key_jwt"
-  },
-  "act": {
-    "sub": "agent-7f3a"
-  },
-  "cnf": {
-    "jkt": "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I"
-  }
-}
-</pre><a href="#appendix-B.3-4" class="pilcrow">¶</a>
-</div>
-</section>
-</div>
-<div id="ex-additional-tat-refresh">
-<section id="appendix-B.4">
-        <h3 id="name-additional-txn-at-for-the-s">
-<a href="#appendix-B.4" class="section-number selfRef">B.4. </a><a href="#name-additional-txn-at-for-the-s" class="section-name selfRef">Additional Txn-AT for the Same Transaction (Refresh Token Grant)</a>
-        </h3>
-<div class="lang-http-message sourcecode" id="appendix-B.4-1">
-<pre>
-POST /token HTTP/1.1
-Host: as.example.com
-Content-Type: application/x-www-form-urlencoded
-DPoP: eyJ0eXAiOiJkcG9wK2p3dCIs...
-
-grant_type=refresh_token
-&amp;refresh_token=rt_Hq4mN8vK2pXz
-&amp;requested_token_type=urn%3Aietf%3Aparams%3Aoauth%3A
-  token-type%3Atxn_access_token
-&amp;resource=https%3A%2F%2Fbilling.example.org
-&amp;txn_handle=th_9Qm2xVb7LkP0sR4tYw8eZa
-</pre><a href="#appendix-B.4-1" class="pilcrow">¶</a>
-</div>
-<p id="appendix-B.4-2">The resulting Txn-AT has <code>aud</code> set to <code>https://billing.example.org</code> and a
-<code>txn</code> value that cannot be correlated with <code>k3JdQ9vX2mPz7LwR5tYb8A</code>.<a href="#appendix-B.4-2" class="pilcrow">¶</a></p>
-</section>
-</div>
+<p id="appendix-B-1">OAuth Identity and Authorization Chaining Across Domains <span>[<a href="#ID-CHAINING" class="cite xref">ID-CHAINING</a>]</span>
+lets a client in trust domain A obtain, from its own AS (AS-A), an
+authorization grant that it then presents to the AS of trust domain B
+(AS-B) to obtain an access token for a resource server in domain B.
+The Transaction Token Chaining Profile <span>[<a href="#CHAINING-PROFILE" class="cite xref">CHAINING-PROFILE</a>]</span> profiles
+that flow for the case where the starting credential is a Txn-Token
+that already exists inside domain A, so that the transaction context
+established in domain A can cross into domain B.<a href="#appendix-B-1" class="pilcrow">¶</a></p>
+<p id="appendix-B-2">CATs address a different hop. A CAT starts at an AS, for a
+client that is outside the application it is calling, and establishes
+the transaction context at that AS. Neither specification requires the
+other, and they compose:<a href="#appendix-B-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-B-3.1">
+          <p id="appendix-B-3.1.1">In a chained flow, AS-B receives an authorization grant that carries
+transaction context from domain A. AS-B can evaluate that context
+against its own policy and issue a CAT to the resource server in
+domain B, with the granted transaction object in
+<code>authorization_details</code> and a <code>txn</code> value for that resource server.
+The resource server then proceeds as in <a href="#txn-token-interop" class="auto internal xref">Section 6</a>.<a href="#appendix-B-3.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-3.2">
+          <p id="appendix-B-3.2.1">Conversely, a resource server that received a CAT, and whose
+workloads need to call a partner enterprise, can use the Txn-Token
+it obtained in <a href="#txn-token-interop" class="auto internal xref">Section 6</a> as the starting point for the
+Chaining Profile.<a href="#appendix-B-3.2.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="appendix-B-4">Both specifications use RAR to carry authorization context between
+authorization servers. Using RAR to carry the transaction context in
+CATs (<a href="#txn-details" class="auto internal xref">Section 3.4</a>) lets an AS treat a transaction object the
+same way whether it arrives directly from a client or inside a chained
+authorization grant.<a href="#appendix-B-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="open-issues">
@@ -2854,30 +3140,42 @@ grant_type=refresh_token
       </h2>
 <ul class="normal">
 <li class="normal" id="appendix-C-1.1">
-          <p id="appendix-C-1.1.1">Should the AS return the transaction handle's expiry, for example
-in a <code>txn_handle_expires_in</code> parameter?<a href="#appendix-C-1.1.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.1.1">Definition of the transaction authorization details type
+(<a href="#txn-details" class="auto internal xref">Section 3.4</a>): the type identifier (<code>transaction</code> is a
+placeholder; <span><a href="https://rfc-editor.org/rfc/rfc9396#section-2.1" class="relref">Section 2.1</a> of [<a href="#RFC9396" class="cite xref">RFC9396</a>]</span> recommends
+collision-resistant names), the set of fields to standardize, and
+whether a common vocabulary for AI agent tasks should be defined or
+left to deployments.<a href="#appendix-C-1.1.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-C-1.2">
-          <p id="appendix-C-1.2.1">Should a resource server error code be defined, for use in the
-<code>WWW-Authenticate</code> response header, that signals a Txn-AT is required?<a href="#appendix-C-1.2.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.2.1">Should CATs keep the distinct <code>typ</code> value <code>cat+jwt</code>, or be
+ordinary <code>at+jwt</code> tokens profiled by the presence of the
+transaction authorization details type and the <code>txn</code> claim? The
+distinct type fails closed at resource servers that do not
+implement this specification; the plain type lets existing RAR
+deployments issue and consume CATs with fewer changes.<a href="#appendix-C-1.2.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-C-1.3">
-          <p id="appendix-C-1.3.1">Should the AS be able to end a transaction explicitly before its
-handle expires, for example through a revocation-style endpoint for
-handles?<a href="#appendix-C-1.3.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.3.1">How should a resource server convey the client's proof of
+possession to its TTS (<a href="#rs-tts-pop" class="auto internal xref">Section 6.1</a>)? A Txn-Token request
+parameter carrying the DPoP proof is one option.<a href="#appendix-C-1.3.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-C-1.4">
-          <p id="appendix-C-1.4.1">Should a common vocabulary for <code>tctx</code> be defined for AI agent
-tasks, or left to deployments?<a href="#appendix-C-1.4.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.4.1">Should the AS return the transaction handle's expiry, for example
+in a <code>txn_handle_expires_in</code> parameter?<a href="#appendix-C-1.4.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-C-1.5">
-          <p id="appendix-C-1.5.1">How should this draft align with the WIMSE WG and with AI agent
-authorization work?<a href="#appendix-C-1.5.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.5.1">Should a resource server error code be defined, for use in the
+<code>WWW-Authenticate</code> response header, that signals a CAT is required?<a href="#appendix-C-1.5.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="appendix-C-1.6">
-          <p id="appendix-C-1.6.1">Name: "Transactional Access Tokens" is close to "Transaction
-Tokens". Should an alternative, such as "Transaction-Scoped Access
-Tokens", be considered?<a href="#appendix-C-1.6.1" class="pilcrow">¶</a></p>
+          <p id="appendix-C-1.6.1">Should the AS be able to end a transaction explicitly before its
+handle expires, for example through a revocation-style endpoint for
+handles?<a href="#appendix-C-1.6.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-1.7">
+          <p id="appendix-C-1.7.1">How should this draft align with the WIMSE WG and with AI agent
+authorization work?<a href="#appendix-C-1.7.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 </section>
@@ -2888,7 +3186,8 @@ Tokens", be considered?<a href="#appendix-C-1.6.1" class="pilcrow">¶</a></p>
 <a href="#name-acknowledgments" class="section-name selfRef">Acknowledgments</a>
       </h2>
 <p id="appendix-D-1">The authors thank the authors of <span>[<a href="#TXN-TOKENS" class="cite xref">TXN-TOKENS</a>]</span>, whose work this
-document builds on.<a href="#appendix-D-1" class="pilcrow">¶</a></p>
+document builds on, and Jeff Lombardo, Girish Konda, Wes Jackson, and
+Ashay Raut for their feedback on earlier versions of this document.<a href="#appendix-D-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="document-history">
@@ -2896,33 +3195,79 @@ document builds on.<a href="#appendix-D-1" class="pilcrow">¶</a></p>
       <h2 id="name-document-history">
 <a href="#name-document-history" class="section-name selfRef">Document History</a>
       </h2>
-<p id="appendix-E-1">-00<a href="#appendix-E-1" class="pilcrow">¶</a></p>
+<p id="appendix-E-1">-02<a href="#appendix-E-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="appendix-E-2.1">
-          <p id="appendix-E-2.1.1">Initial version.<a href="#appendix-E-2.1.1" class="pilcrow">¶</a></p>
+          <p id="appendix-E-2.1.1">Renamed the document from "Transactional Access Tokens" to
+"Contextual Access Token Profile", resolving the naming open issue.
+Tokens are now called Contextual Access Tokens (CATs). Renamed the
+<code>typ</code> value to <code>cat+jwt</code>, the token type URN to
+<code>urn:ietf:params:oauth:token-type:contextual_access_token</code>, and the
+metadata parameters to <code>contextual_access_tokens_supported</code> and
+<code>contextual_access_tokens_required</code>. The document name changed from
+draft-tulshi-oauth-transactional-access-tokens to
+draft-tulshi-oauth-contextual-access-token-profile.<a href="#appendix-E-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-E-2.2">
+          <p id="appendix-E-2.2.1">Added Pieter Kasselman as a co-author.<a href="#appendix-E-2.2.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="appendix-E-3">-01<a href="#appendix-E-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-E-4.1">
+          <p id="appendix-E-4.1.1">Aligned transaction context with Rich Authorization Requests
+<span>[<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>. Clients now request transaction context with an
+ordinary <code>authorization_details</code> parameter, using a new
+<code>transaction</code> authorization details type, and the CAT carries the
+granted and possibly enriched object in its <code>authorization_details</code>
+claim. Removed the <code>tctx</code> and <code>rctx</code> claims and the Txn-Token
+request context parameters from the token request. This also
+resolves the question of why both request context and
+<code>authorization_details</code> were supported.<a href="#appendix-E-4.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-E-4.2">
+          <p id="appendix-E-4.2.1">Rewrote the Transaction Context section to describe the AS's
+evaluation and enrichment of the requested object, replacing the
+earlier framing of RAR as copying the request into the token.<a href="#appendix-E-4.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-E-4.3">
+          <p id="appendix-E-4.3.1">Added a positioning table to the Introduction and an appendix on the
+relationship to Identity Chaining and the Transaction Token Chaining
+Profile.<a href="#appendix-E-4.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-E-4.4">
+          <p id="appendix-E-4.4.1">Added a section on exchanging sender-constrained CATs for
+Txn-Tokens, in which the TTS verifies the client's presentation
+itself.<a href="#appendix-E-4.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-E-4.5">
+          <p id="appendix-E-4.5.1">Added a Durable Consent security consideration.<a href="#appendix-E-4.5.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-E-4.6">
+          <p id="appendix-E-4.6.1">Updated the Txn-Token interoperability section so that the TTS maps
+the transaction authorization details object into <code>tctx</code>.<a href="#appendix-E-4.6.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-E-4.7">
+          <p id="appendix-E-4.7.1">Updated the comparison table, examples, and IANA Considerations.<a href="#appendix-E-4.7.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-E-4.8">
+          <p id="appendix-E-4.8.1">Updated the open issues: replaced the <code>tctx</code> vocabulary question
+with the definition of the transaction authorization details type,
+and added the <code>typ</code> and presentation-evidence questions.<a href="#appendix-E-4.8.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="appendix-E-5">-00<a href="#appendix-E-5" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-E-6.1">
+          <p id="appendix-E-6.1.1">Initial version.<a href="#appendix-E-6.1.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 </section>
 </div>
-<div id="contributors">
-<section id="appendix-F">
-      <h2 id="name-contributors">
-<a href="#name-contributors" class="section-name selfRef">Contributors</a>
-      </h2>
-<address class="vcard">
-        <div dir="auto" class="left"><span class="fn nameRole">Pieter Kasselman</span></div>
-<div dir="auto" class="left"><span class="org">Defakto Security</span></div>
-<div class="email">
-<span>Email:</span>
-<a href="mailto:pieter@defakto.security" class="email">pieter@defakto.security</a>
-</div>
-</address>
-</section>
-</div>
 <div id="authors-addresses">
-<section id="appendix-G">
-      <h2 id="name-authors-address">
-<a href="#name-authors-address" class="section-name selfRef">Author's Address</a>
+<section id="appendix-F">
+      <h2 id="name-authors-addresses">
+<a href="#name-authors-addresses" class="section-name selfRef">Authors' Addresses</a>
       </h2>
 <address class="vcard">
         <div dir="auto" class="left"><span class="fn nameRole">Atul Tulshibagwale</span></div>
@@ -2930,6 +3275,14 @@ document builds on.<a href="#appendix-D-1" class="pilcrow">¶</a></p>
 <div class="email">
 <span>Email:</span>
 <a href="mailto:atul.tulshibagwale@crowdstrike.com" class="email">atul.tulshibagwale@crowdstrike.com</a>
+</div>
+</address>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Pieter Kasselman</span></div>
+<div dir="auto" class="left"><span class="org">Defakto Security</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:pieter@defakto.security" class="email">pieter@defakto.security</a>
 </div>
 </address>
 </section>
